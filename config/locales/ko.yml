@@ -1293,6 +1293,9 @@ ko:
         previous_month: 이전 달
       day:
         select: 선택
+        regenerate_tracks: 트랙 다시 만들기
+        regenerate_tracks_confirm: 이 날의 트랙을 지우고 다시 만듭니다. 방문은 남습니다.
+        regenerate_tracks_started: 이 날의 트랙을 다시 만드는 중입니다. 방문은 남습니다.
         moving_duration: '%{duration} 이동'
         low_confidence_stops:
           one: '신뢰도 낮은 정차 %{count}회'

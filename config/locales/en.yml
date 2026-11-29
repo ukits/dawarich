@@ -1267,6 +1267,9 @@ en:
         previous_month: Previous month
       day:
         select: Select
+        regenerate_tracks: Regenerate Tracks
+        regenerate_tracks_confirm: Delete this day's tracks and build them again? Visits stay.
+        regenerate_tracks_started: Rebuilding this day's tracks. Visits stay.
         moving_duration: "%{duration} moving"
         low_confidence_stops:
           one: "%{count} low-confidence stop"

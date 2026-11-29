@@ -1015,6 +1015,10 @@
   opacity: 0.45;
 }
 
+.day-regenerate-tracks {
+  display: inline;
+}
+
 .day-select-toggle {
   margin-left: 8px;
   font-size: 11px;

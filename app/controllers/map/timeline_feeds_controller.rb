@@ -2,6 +2,7 @@
 
 module Map
   class TimelineFeedsController < ApplicationController
+    include FlashStreamable
     include SafeTimestampParser
 
     before_action :authenticate_user!
@@ -25,6 +26,19 @@ module Map
     def track_info
       @track = current_user.tracks.find(params[:id])
       @distance_unit = current_user.safe_settings.distance_unit
+    end
+
+    def regenerate_tracks
+      date = regenerate_date
+      return head :unprocessable_content unless date
+
+      Tracks::RebuildDay.enqueue(current_user, date)
+      notice = I18n.t('map.timeline_feeds.day.regenerate_tracks_started')
+
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: stream_flash(:notice, notice) }
+        format.html { redirect_back fallback_location: map_v2_path, notice: notice }
+      end
     end
 
     def calendar
@@ -54,6 +68,12 @@ module Map
 
     def parsed_end_at
       Time.zone.at(safe_timestamp(params[:end_at]))
+    end
+
+    def regenerate_date
+      Date.iso8601(params[:date].to_s)
+    rescue ArgumentError, TypeError
+      nil
     end
   end
 end

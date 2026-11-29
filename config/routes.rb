@@ -326,6 +326,7 @@ Rails.application.routes.draw do
     resources :timeline_feeds, only: [:index] do
       get :track_info, on: :member
       get :calendar, on: :collection
+      post :regenerate_tracks, on: :collection
     end
     resource :residency, only: [:show], controller: 'residency'
   end

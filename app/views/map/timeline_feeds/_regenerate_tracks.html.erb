@@ -1,0 +1,10 @@
+<%= button_to t('map.timeline_feeds.day.regenerate_tracks'),
+              regenerate_tracks_map_timeline_feeds_path,
+              method: :post,
+              params: { date: date },
+              class: 'day-select-toggle',
+              form: { class: 'day-regenerate-tracks', data: { turbo_frame: '_top' } },
+              data: {
+                testid: 'regenerate-tracks',
+                turbo_confirm: t('map.timeline_feeds.day.regenerate_tracks_confirm')
+              } %>

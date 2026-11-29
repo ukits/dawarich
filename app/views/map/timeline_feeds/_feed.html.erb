@@ -6,6 +6,9 @@
       <% if local_assigns[:requested_date].present? %>
         <div class="timeline-day-header">
           <%= render 'map/timeline_feeds/day_nav', date: requested_date %>
+          <div class="timeline-day-header__meta">
+            <%= render 'map/timeline_feeds/regenerate_tracks', date: requested_date %>
+          </div>
         </div>
       <% end %>
       <div class="text-center text-base-content/60 py-8">

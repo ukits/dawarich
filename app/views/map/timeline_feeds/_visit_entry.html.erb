@@ -56,24 +56,36 @@
 
   <div class="visit-row__content">
     <div class="visit-row__title">
-      <span data-testid="visit-name-<%= entry[:visit_id] %>"><%= name_parts[:primary] %></span>
+      <span data-testid="visit-name-<%= entry[:visit_id] %>" title="<%= visit_entry_track_title(entry) %>"><%= name_parts[:primary] %></span>
     </div>
     <div class="visit-row__meta">
+      <% meta_items = [] %>
       <% if name_parts[:secondary] %>
-        <span class="visit-row__address"><%= name_parts[:secondary] %></span>
+        <% meta_items << capture do %>
+          <span class="visit-row__address"><%= name_parts[:secondary] %></span>
+        <% end %>
       <% end %>
       <% if local_time %>
-        <span class="timeline-local-time" title="<%= entry[:local_timezone] %>"><%= local_time %></span>
+        <% meta_items << capture do %>
+          <span class="timeline-local-time" title="<%= entry[:local_timezone] %>"><%= local_time %></span>
+        <% end %>
       <% end %>
-      <span class="visit-row__points"><%= entry[:point_count] %> <%= t('.pts') %></span>
-      <% if entry[:place_id].present? %>
-        <span class="visit-row__place-id">#<%= entry[:place_id] %></span>
+      <% meta_items << capture do %>
+        <span class="visit-row__points"><%= entry[:point_count] %> <%= t('.pts') %></span>
+      <% end %>
+      <% if entry[:visit_id].present? %>
+        <% meta_items << capture do %>
+          <span class="visit-row__place-id">#<%= entry[:visit_id] %></span>
+        <% end %>
       <% end %>
       <% Array(entry[:tags]).each do |t| %>
-        <span class="visit-tag">
-          <span class="visit-tag__dot" style="background-color: <%= t[:color] %>;"></span>#<%= t[:name] %>
-        </span>
+        <% meta_items << capture do %>
+          <span class="visit-tag">
+            <span class="visit-tag__dot" style="background-color: <%= t[:color] %>;"></span>#<%= t[:name] %>
+          </span>
+        <% end %>
       <% end %>
+      <%= safe_join(meta_items, tag.span(' · ', class: 'visit-row__sep')) %>
     </div>
   </div>
 

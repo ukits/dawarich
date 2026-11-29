@@ -13,6 +13,7 @@ module Timeline
         place_id: visit.place_id,
         center: point_center_for(visit),
         point_count: point_count_for(visit),
+        **connected_track_for(visit),
         tags: build_tags(visit.place),
         started_at: visit.started_at.iso8601,
         ended_at: visit.ended_at.iso8601,
@@ -44,6 +45,36 @@ module Timeline
                  else point_center_for(visit)&.values_at(:lng, :lat)
                  end
       location unless location.nil? || @privacy_zone_masker&.in_zone?(*location)
+    end
+
+    def connected_track_for(visit)
+      @connected_tracks = connected_tracks_for([visit.id]) if @connected_tracks.nil?
+      @connected_tracks[visit.id] || { track_id: nil, track_visit_count: nil }
+    end
+
+    # shortcut: a visit on several tracks shows the one with the most of its
+    # points, then the lowest id, when the name should list every track.
+    def connected_tracks_for(visit_ids)
+      ids = Array(visit_ids).compact
+      return {} if ids.empty?
+
+      chosen = {}
+      Point.where(user_id: user.id, visit_id: ids).where.not(track_id: nil).group(:visit_id, :track_id).count
+           .each do |(visit_id, track_id), points|
+        current = chosen[visit_id]
+        next if current && (points < current[:points] || (points == current[:points] && track_id > current[:track_id]))
+
+        chosen[visit_id] = { track_id:, points: }
+      end
+
+      track_ids = chosen.values.map { |row| row[:track_id] }
+      return {} if track_ids.empty?
+
+      counts = Point.where(user_id: user.id, track_id: track_ids).where.not(visit_id: nil)
+                    .group(:track_id).distinct.count(:visit_id)
+      chosen.transform_values do |row|
+        { track_id: row[:track_id], track_visit_count: counts[row[:track_id]].to_i }
+      end
     end
 
     def point_count_for(visit)

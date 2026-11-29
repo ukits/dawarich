@@ -44,6 +44,7 @@ module Timeline
       @visit_point_centers = Visits::PointCenters.new(user, visit_ids: ids,
                                                           privacy_zone_masker: @privacy_zone_masker).call
       @visit_point_counts = Point.where(visit_id: visits.map(&:id)).group(:visit_id).count
+      @connected_tracks = connected_tracks_for(visits.map(&:id))
       @local_timezones = Timezones::Lookup.call(local_zone_coordinates(visits, tracks))
 
       days = group_by_day(visits, tracks)

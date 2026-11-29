@@ -61,6 +61,22 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(response.body).to include('8.5 km')
         end
 
+        it 'shows the visit id on the row' do
+          create(:tagging, tag: create(:tag, user: user, name: 'cafe'), taggable: place)
+          get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
+
+          row = Nokogiri::HTML(response.body).at_css("#visit_entry_#{visit.id}")
+          label = row.at_css('.visit-row__place-id').text.strip
+          bits = row.css('.visit-row__meta > :not(.visit-row__sep)').map { |node| node.text.strip }
+
+          expect(visit.id).not_to eq(place.id)
+          expect(label).to eq("##{visit.id}")
+          expect(label).not_to include('Place')
+          expect(row.at_css("[data-testid='visit-name-#{visit.id}']")['title']).to eq('')
+          expect(bits).to eq(["0 pts", "##{visit.id}", '#cafe'])
+          expect(row.css('.visit-row__sep').map(&:text)).to eq([' · ', ' · '])
+        end
+
         it 'includes Stimulus action attributes wired for timeline-feed controller' do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
@@ -74,6 +90,43 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
           expect(response.body).to include("track-info-#{track.id}")
+        end
+      end
+
+      context 'with visits that share a track through their points' do
+        let!(:linked_track) { create(:track, user: user) }
+        let!(:linked_visit) do
+          create(:visit, user: user, name: 'Station', started_at: day + 9.hours, ended_at: day + 10.hours,
+                         duration: 60)
+        end
+        let!(:other_visit) do
+          create(:visit, user: user, name: 'Next stop', started_at: day + 11.hours, ended_at: day + 12.hours,
+                         duration: 60)
+        end
+        let!(:plain_visit) do
+          create(:visit, user: user, name: 'Nowhere', started_at: day + 14.hours, ended_at: day + 15.hours,
+                         duration: 60)
+        end
+
+        before do
+          create(:point, user: user, visit: linked_visit, track: linked_track)
+          create(:point, user: user, visit: other_visit, track: linked_track)
+          create(:point, user: user, visit: other_visit, track: linked_track)
+        end
+
+        it 'names the shared track and how many visits it has' do
+          get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
+
+          page = Nokogiri::HTML(response.body)
+          linked = page.at_css("[data-testid='visit-name-#{linked_visit.id}']")
+          other = page.at_css("[data-testid='visit-name-#{other_visit.id}']")
+          plain = page.at_css("[data-testid='visit-name-#{plain_visit.id}']")
+
+          expect(linked['title']).to eq("Track ID ##{linked_track.id} · 2 visits")
+          expect(other['title']).to eq("Track ID ##{linked_track.id} · 2 visits")
+          expect(plain['title']).to eq('')
+          expect(page.at_css("#visit_entry_#{linked_visit.id} .visit-row__place-id").text.strip)
+            .to eq("##{linked_visit.id}")
         end
       end
 
@@ -95,6 +148,12 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(response).to have_http_status(:success)
           expect(response.body).to include('data-testid="visit-edit"')
           expect(response.body).not_to include('data-testid="visit-confirm"')
+
+          row = Nokogiri::HTML(response.body).at_css("#visit_entry_#{bare_suggested.id}")
+          expect(row.at_css('.visit-row__place-id').text.strip).to eq("##{bare_suggested.id}")
+          bits = row.css('.visit-row__meta > :not(.visit-row__sep)').map { |node| node.text.strip }
+          expect(bits).to eq(["0 pts", "##{bare_suggested.id}"])
+          expect(row.css('.visit-row__sep').map(&:text)).to eq([' · '])
         end
       end
 

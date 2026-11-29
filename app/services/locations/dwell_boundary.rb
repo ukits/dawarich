@@ -6,21 +6,39 @@
 # A point is a visit or a track, never neither: the indexes partition the input.
 #
 # Speed is the distance between two fixes divided by the time between them.
-# The stored point velocity is not used. Only fixes with accuracy under
-# ACCURACY_LIMIT_METERS (or with no accuracy) decide a boundary. A worse fix
-# that sits more than JUMP_DISTANCE_METERS from the visit centre is a GPS
-# spike: it stays inside the visit and does not open a track.
+# The stored point velocity is not used. Distance is haversine with an Earth
+# radius of 6371 km. A fix decides a boundary only when its accuracy is
+# present, greater than 0, and under ACCURACY_LIMIT_METERS.
 #
-# R is Places::visit_radius when that place is known, otherwise the user's
-# visit_radius_meters (default DEFAULT_RADIUS_METERS).
+# R is the place visit_radius when that value is positive. A place with no
+# radius uses DEFAULT_PLACE_RADIUS_METERS (50). A dwell with no place uses
+# the user's visit_radius_meters (default DEFAULT_RADIUS_METERS).
+#
+# Arrival and departure follow the same step rules as boundary_lib.visit_bounds:
+# a fast step is at least 1 m/s and 5 m toward or away from the centre, and a
+# slow walk is at least 0.3 m/s, 2 m per step, 3 steps, and 20 m in total,
+# with at most 60 s between fixes. A fast departure still inside R counts only
+# when later fixes within 60 s stay at least 5 m farther out. Another place
+# within 2R that is more than 10 m closer owns the point.
 class Locations::DwellBoundary
   ACCURACY_LIMIT_METERS = 30
   SPEED_METERS_PER_SECOND = 1.0
   MOVE_DELTA_METERS = 5.0
   JUMP_DISTANCE_METERS = 40.0
+  GOOD_ACCURACY_METERS = 25
+  MIN_GOOD_FIXES = 3
   DEFAULT_RADIUS_METERS = Tracks::StationaryStops::DEFAULT_RADIUS_METERS
+  DEFAULT_PLACE_RADIUS_METERS = 50
   DEFAULT_MIN_DWELL_SECONDS = Tracks::StationaryStops::MIN_VISIT_STOP_SECONDS
-  METERS_PER_DEGREE = 111_320.0
+  EARTH_RADIUS_M = 6_371_000.0
+  SLOW_MIN_SPEED = 0.3
+  SLOW_MIN_STEPS = 3
+  SLOW_MIN_TOTAL_M = 20.0
+  SLOW_MAX_GAP_S = 60
+  SLOW_MIN_STEP_M = 2.0
+  DEPARTURE_CONFIRM_S = 60
+  NEIGHBOR_FACTOR = 2
+  NEIGHBOR_MARGIN_M = 10
 
   Sample = Struct.new(:index, :timestamp, :lat, :lon, :accuracy, :id, keyword_init: true)
   PlaceRef = Struct.new(:id, :lat, :lon, :radius, keyword_init: true)
@@ -101,7 +119,7 @@ class Locations::DwellBoundary
                 place[:radius] || place[:visit_radius] || place['radius'] || place['visit_radius']
               end
       radius = value.to_i
-      radius.positive? ? radius : nil
+      radius.positive? ? radius : DEFAULT_PLACE_RADIUS_METERS
     end
 
     def numeric_setting(user, key, default)
@@ -112,6 +130,82 @@ class Locations::DwellBoundary
 
       value = raw[key].to_f
       value.positive? ? value : default
+    end
+
+    def distance_m(lat1, lon1, lat2, lon2)
+      return 0.0 if lat1.nil? || lon1.nil? || lat2.nil? || lon2.nil?
+
+      radians = Math::PI / 180.0
+      lat_delta = (lat2 - lat1) * radians
+      lon_delta = (lon2 - lon1) * radians
+      haversine = (Math.sin(lat_delta / 2)**2) +
+                  (Math.cos(lat1 * radians) * Math.cos(lat2 * radians) * (Math.sin(lon_delta / 2)**2))
+      2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(haversine))
+    end
+
+    # Points inside a visit window whose accuracy is at least the limit and
+    # that sit more than the jump distance from the visit centre. The centre
+    # is the median of fixes with accuracy in (0, 25] when there are at least
+    # three, otherwise the place coordinates. The returned pairs are
+    # [point, latitude, longitude] and nothing is written.
+    def plan_jump_moves(points, place_lat:, place_lon:, jump_distance_m: JUMP_DISTANCE_METERS,
+                        accuracy_limit_m: ACCURACY_LIMIT_METERS)
+      rows = Array(points).select { |point| latitude_of(point) && longitude_of(point) }
+      good = rows.select { |point| good_fix?(accuracy_of(point)) }
+      center_lat, center_lon = jump_center(good, place_lat, place_lon)
+      return [] unless center_lat && center_lon
+
+      rows.filter_map do |point|
+        accuracy = accuracy_of(point)
+        next unless accuracy && accuracy >= accuracy_limit_m
+        next if distance_m(latitude_of(point), longitude_of(point), center_lat, center_lon) <= jump_distance_m
+
+        [point, center_lat, center_lon]
+      end
+    end
+
+    def latitude_of(point)
+      coordinate_of(point, :lat, :latitude)
+    end
+
+    def longitude_of(point)
+      coordinate_of(point, :lon, :longitude)
+    end
+
+    def accuracy_of(point)
+      value = point.is_a?(Hash) ? point[:accuracy] || point['accuracy'] : point.accuracy
+      value&.to_f
+    end
+
+    def median(values)
+      sorted = values.map(&:to_f).sort
+      return if sorted.empty?
+
+      mid = sorted.size / 2
+      sorted.size.odd? ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0
+    end
+
+    private
+
+    def coordinate_of(point, short, long)
+      value = if point.is_a?(Hash)
+                point[short] || point[short.to_s] || point[long] || point[long.to_s]
+              elsif point.respond_to?(short)
+                point.public_send(short)
+              end
+      value&.to_f
+    end
+
+    def good_fix?(accuracy)
+      accuracy&.positive? && accuracy <= GOOD_ACCURACY_METERS
+    end
+
+    def jump_center(good, place_lat, place_lon)
+      if good.size >= MIN_GOOD_FIXES
+        [median(good.map { |point| latitude_of(point) }), median(good.map { |point| longitude_of(point) })]
+      elsif place_lat && place_lon
+        [place_lat.to_f, place_lon.to_f]
+      end
     end
   end
 
@@ -184,7 +278,7 @@ class Locations::DwellBoundary
   end
 
   def usable?(sample)
-    sample.lat && sample.lon && (sample.accuracy.nil? || sample.accuracy < accuracy_limit_m)
+    sample.lat && sample.lon && sample.accuracy&.positive? && sample.accuracy < accuracy_limit_m
   end
 
   def locked?(sample)
@@ -288,71 +382,252 @@ class Locations::DwellBoundary
   end
 
   def detected_spans
-    spans = []
-    position = 0
     points = decision_points
-    while position < points.size
-      opened = open_visit(points, position)
-      if opened
-        spans << opened[:visit] if opened[:visit]
-        position = opened[:skip_to]
+    claimed = place_visits(points)
+    covered = claimed.flat_map(&:indexes).to_set
+    remaining = points.reject { |sample| covered.include?(sample.index) }
+    claimed + placeless_visits(remaining)
+  end
+
+  def place_visits(points)
+    return [] if points.empty? || places.empty?
+
+    spans = places.flat_map do |place|
+      segments_for(points, place, neighbor_places(place)).filter_map do |from, to|
+        span_from_segment(points, from, to, place)
+      end
+    end
+    exclusive_spans(spans)
+  end
+
+  def neighbor_places(place)
+    places.select do |other|
+      next false if other.equal?(place) || (place.id && other.id == place.id)
+
+      distance = distance_m(place.lat, place.lon, other.lat, other.lon)
+      distance.positive? && distance <= (NEIGHBOR_FACTOR * place.radius)
+    end
+  end
+
+  def placeless_visits(points)
+    spans = []
+    cursor = 0
+    while cursor < points.size
+      if travel_step?(points[cursor], points[cursor + 1])
+        cursor += 1
+        next
+      end
+
+      center = PlaceRef.new(lat: points[cursor].lat, lon: points[cursor].lon, radius: radius_meters)
+      segment = segments_for(points[cursor..], center, []).first
+      if segment.nil? || segment.first != 0
+        cursor += 1
+        next
+      end
+
+      span = span_from_segment(points[cursor..], segment.first, segment.last, center)
+      if span
+        spans << span
+        cursor += segment.last + 1
       else
-        position += 1
+        cursor += 1
       end
     end
     spans
   end
 
-  def open_visit(points, position)
-    point = points[position]
-    nxt = points[position + 1]
-    place = match_place(point)
+  def segments_for(points, place, neighbors)
+    return [] if points.empty?
 
-    if place
-      return if approaching?(point, nxt, place)
+    dist_c = points.map { |sample| distance_m(sample.lat, sample.lon, place.lat, place.lon) }
+    inside = inside_flags(points, dist_c, place, neighbors)
+    flags = step_flags(points, dist_c)
+    merge_segments(raw_segments(points, inside, flags), inside, flags, points, dist_c)
+  end
 
-      consume(points, position, place)
-    elsif !travel_step?(point, nxt)
-      consume(points, position, PlaceRef.new(lat: point.lat, lon: point.lon, radius: radius_meters))
+  def inside_flags(points, dist_c, place, neighbors)
+    points.each_index.map do |index|
+      next false unless dist_c[index] <= place.radius
+
+      neighbors.all? do |other|
+        dist_c[index] <= distance_m(points[index].lat, points[index].lon, other.lat, other.lon) + NEIGHBOR_MARGIN_M
+      end
     end
   end
 
-  def consume(points, start_pos, center)
-    pos = advance_approach(points, start_pos, center)
-    return unless inside?(points[pos], center)
+  def raw_segments(points, inside, flags)
+    segments = []
+    cursor = 0
+    while cursor < points.size
+      unless inside[cursor]
+        cursor += 1
+        next
+      end
+      if cursor.positive? && arriving?(flags, cursor) && !arrival_point?(points, inside, flags, cursor)
+        cursor += 1
+        next
+      end
 
-    last = walk_dwell(points, pos, center)
-    start_point = points[pos]
-    end_point = points[last]
-    skip_to = last + 1
-    return { skip_to: skip_to } if end_point.timestamp - start_point.timestamp <= min_dwell_seconds
-
-    indexes = dwell_indexes(points, pos, last)
-    { visit: span_for(indexes, center_lat: center.lat, center_lon: center.lon, radius: center.radius,
-                      place_id: center.id, start_ts: start_point.timestamp, end_ts: end_point.timestamp),
-      skip_to: skip_to }
-  end
-
-  def advance_approach(points, pos, center)
-    while pos + 1 < points.size && inside?(points[pos + 1],
-                                           center) && approaching?(points[pos], points[pos + 1], center)
-      pos += 1
+      finish = cursor
+      while finish + 1 < points.size && inside[finish + 1] &&
+            !departing?(flags, points, flags[:dist_c], inside, finish + 1)
+        finish += 1
+      end
+      segments << [cursor, finish]
+      cursor = finish + 1
     end
-    pos
+    segments
   end
 
-  def walk_dwell(points, pos, center)
-    last = pos
-    cursor = pos
-    while cursor + 1 < points.size
-      current = points[cursor]
-      nxt = points[cursor + 1]
-      break if departing?(current, nxt, center) || !inside?(nxt, center)
+  # The fix that ends an approach is the arrival when the next decision fix
+  # is missing, already outside R, or more than 60 s away. A fast approach
+  # still waits for the first fix that is no longer closing in.
+  def arrival_point?(points, inside, flags, index)
+    gap_after = index + 1 >= points.size || !inside[index + 1] || flags[:gap][index + 1] > SLOW_MAX_GAP_S
+    gap_after && !flags[:fast_app][index]
+  end
 
-      last = cursor + 1
+  def arriving?(flags, step)
+    flags[:fast_app][step] || flags[:slow_app][step]
+  end
+
+  def departing?(flags, points, dist_c, inside, step)
+    return true if flags[:slow_away][step]
+    return false unless flags[:fast_away][step]
+    return true unless inside[step]
+
+    base = dist_c[step - 1]
+    cursor = step + 1
+    seen = false
+    limit = points[step].timestamp + DEPARTURE_CONFIRM_S
+    while cursor < points.size && points[cursor].timestamp <= limit
+      seen = true
+      return false if dist_c[cursor] < base + move_delta_m
+
       cursor += 1
     end
-    last
+    seen
+  end
+
+  def merge_segments(segments, inside, flags, points, dist_c)
+    merged = []
+    segments.each do |start_at, finish_at|
+      if merged.any?
+        previous_start, previous_finish = merged.last
+        between = ((previous_finish + 1)...start_at)
+        departed = previous_finish + 1 < inside.size &&
+                   departing?(flags, points, dist_c, inside, previous_finish + 1)
+        if !departed && between.all? { |index| inside[index] }
+          merged[-1] = [previous_start, finish_at]
+          next
+        end
+      end
+      merged << [start_at, finish_at]
+    end
+    merged
+  end
+
+  def step_flags(points, dist_c)
+    size = points.size
+    speed = Array.new(size, 0.0)
+    gap = Array.new(size, 0)
+    delta = Array.new(size, 0.0)
+    (1...size).each do |step|
+      gap[step] = [points[step].timestamp - points[step - 1].timestamp, 1].max
+      travelled = distance_m(points[step - 1].lat, points[step - 1].lon, points[step].lat, points[step].lon)
+      speed[step] = travelled / gap[step]
+      delta[step] = dist_c[step] - dist_c[step - 1]
+    end
+    fast_app = Array.new(size) { |step| step.positive? && speed[step] >= move_speed && delta[step] <= -move_delta_m }
+    fast_away = Array.new(size) { |step| step.positive? && speed[step] >= move_speed && delta[step] >= move_delta_m }
+    slow_app = Array.new(size, false)
+    slow_away = Array.new(size, false)
+    mark_slow!(speed, gap, delta, -1, slow_app)
+    mark_slow!(speed, gap, delta, 1, slow_away)
+    { speed: speed, gap: gap, delta: delta, dist_c: dist_c, fast_app: fast_app, fast_away: fast_away,
+      slow_app: slow_app, slow_away: slow_away }
+  end
+
+  def mark_slow!(speed, gap, delta, sign, flags)
+    step = 1
+    while step < speed.size
+      unless slow_step?(speed, gap, delta, sign, step)
+        step += 1
+        next
+      end
+
+      finish = step
+      total = 0.0
+      while finish < speed.size && slow_step?(speed, gap, delta, sign, finish)
+        total += delta[finish].abs
+        finish += 1
+      end
+      if finish - step >= SLOW_MIN_STEPS && total >= SLOW_MIN_TOTAL_M
+        (step...finish).each { |index| flags[index] = true }
+      end
+      step = finish
+    end
+  end
+
+  def slow_step?(speed, gap, delta, sign, step)
+    speed[step] >= SLOW_MIN_SPEED && gap[step] <= SLOW_MAX_GAP_S && (delta[step] * sign) >= SLOW_MIN_STEP_M
+  end
+
+  def span_from_segment(points, from, to, place)
+    start_ts = points[from].timestamp
+    end_ts = points[to].timestamp
+    return if end_ts - start_ts <= min_dwell_seconds
+
+    span_for(dwell_indexes(points, from, to), center_lat: place.lat, center_lon: place.lon,
+             radius: place.radius, place_id: place.id, start_ts: start_ts, end_ts: end_ts)
+  end
+
+  def exclusive_spans(spans)
+    return spans if spans.size < 2
+
+    owner = {}
+    spans.each do |span|
+      span.indexes.each do |index|
+        next unless usable?(samples[index])
+
+        current = owner[index]
+        owner[index] = span if current.nil? || closer_span?(span, samples[index], current)
+      end
+    end
+    spans.flat_map { |span| split_owned(span, owner) }
+  end
+
+  def closer_span?(candidate, sample, current)
+    distance_m(sample.lat, sample.lon, candidate.center_lat, candidate.center_lon) <
+      distance_m(sample.lat, sample.lon, current.center_lat, current.center_lon)
+  end
+
+  def split_owned(span, owner)
+    decision = span.indexes.select { |index| usable?(samples[index]) && owner[index].equal?(span) }
+    decision.sort_by! { |index| samples[index].timestamp }
+    return [] if decision.empty?
+
+    groups = decision.slice_when do |left, right|
+      lost_decision_between?(span, owner, samples[left].timestamp, samples[right].timestamp)
+    end
+    groups.filter_map { |group| owned_span(span, group) }
+  end
+
+  def lost_decision_between?(span, owner, from_ts, to_ts)
+    span.indexes.any? do |index|
+      sample = samples[index]
+      usable?(sample) && sample.timestamp > from_ts && sample.timestamp < to_ts && !owner[index].equal?(span)
+    end
+  end
+
+  def owned_span(span, group)
+    start_ts = samples[group.first].timestamp
+    end_ts = samples[group.last].timestamp
+    return if end_ts - start_ts <= min_dwell_seconds
+
+    indexes = span.indexes.select { |index| samples[index].timestamp.between?(start_ts, end_ts) }
+    span_for(indexes, center_lat: span.center_lat, center_lon: span.center_lon, radius: span.radius_m,
+             place_id: span.place_id, start_ts: start_ts, end_ts: end_ts)
   end
 
   def dwell_indexes(points, pos, last)
@@ -370,54 +645,28 @@ class Locations::DwellBoundary
   end
 
   def span_for(indexes, center_lat:, center_lon:, radius:, place_id:, start_ts:, end_ts:)
-    corrections = jump_corrections(indexes, center_lat, center_lon)
     VisitSpan.new(
       indexes: indexes, point_ids: indexes.filter_map { |index| samples[index].id },
       start_ts: start_ts, end_ts: end_ts, center_lat: center_lat, center_lon: center_lon,
-      radius_m: radius, place_id: place_id, corrections: corrections, bridged_s: bridged_seconds(indexes)
+      radius_m: radius, place_id: place_id,
+      corrections: jump_corrections(indexes, start_ts, end_ts, center_lat, center_lon, place_id),
+      bridged_s: bridged_seconds(indexes)
     )
   end
 
-  def jump_corrections(indexes, center_lat, center_lon)
-    indexes.each_with_object({}) do |index, corrections|
-      sample = samples[index]
-      next if sample.accuracy.nil? || sample.accuracy < accuracy_limit_m
-      next if distance_m(sample.lat, sample.lon, center_lat, center_lon) <= jump_distance_m
-
-      corrected = weighted_neighbor_fix(index)
-      corrections[index] = corrected if corrected
+  def jump_corrections(_indexes, start_ts, end_ts, center_lat, center_lon, place_id)
+    window = samples.select { |sample| sample.lat && sample.lon && sample.timestamp.between?(start_ts, end_ts) }
+    place_lat, place_lon = jump_place_center(place_id, center_lat, center_lon)
+    self.class.plan_jump_moves(window, place_lat: place_lat, place_lon: place_lon,
+                               jump_distance_m: jump_distance_m, accuracy_limit_m: accuracy_limit_m)
+        .each_with_object({}) do |(sample, lat, lon), corrections|
+      corrections[sample.index] = { lat: lat, lon: lon }
     end
   end
 
-  def weighted_neighbor_fix(index)
-    neighbors = [previous_usable(index), next_usable(index)].compact
-    return if neighbors.empty?
-
-    weight = neighbors.sum { |sample| accuracy_weight(sample) }
-    return if weight <= 0
-
-    {
-      lat: neighbors.sum { |sample| accuracy_weight(sample) * sample.lat } / weight,
-      lon: neighbors.sum { |sample| accuracy_weight(sample) * sample.lon } / weight
-    }
-  end
-
-  def accuracy_weight(sample)
-    accuracy = sample.accuracy.to_f
-    accuracy = 1.0 if accuracy <= 0
-    1.0 / (accuracy**2)
-  end
-
-  def previous_usable(index)
-    cursor = index - 1
-    cursor -= 1 while cursor >= 0 && !usable?(samples[cursor])
-    samples[cursor] if cursor >= 0
-  end
-
-  def next_usable(index)
-    cursor = index + 1
-    cursor += 1 while cursor < samples.size && !usable?(samples[cursor])
-    samples[cursor] if cursor < samples.size
+  def jump_place_center(place_id, center_lat, center_lon)
+    place = places.find { |candidate| candidate.id == place_id } if place_id
+    [place&.lat || center_lat, place&.lon || center_lon]
   end
 
   def bridged_seconds(indexes)
@@ -460,29 +709,6 @@ class Locations::DwellBoundary
     samples.map { |sample| owned.include?(sample.index) ? :visit : :track }
   end
 
-  def match_place(sample)
-    places.select { |place| distance_m(sample.lat, sample.lon, place.lat, place.lon) <= place.radius }
-          .min_by { |place| distance_m(sample.lat, sample.lon, place.lat, place.lon) }
-  end
-
-  def inside?(sample, center)
-    distance_m(sample.lat, sample.lon, center.lat, center.lon) <= center.radius
-  end
-
-  def approaching?(current, nxt, center)
-    return false unless nxt
-
-    closer = distance_m(nxt.lat, nxt.lon, center.lat, center.lon) <=
-             distance_m(current.lat, current.lon, center.lat, center.lon) - move_delta_m
-    fast?(current, nxt) && closer
-  end
-
-  def departing?(current, nxt, center)
-    farther = distance_m(nxt.lat, nxt.lon, center.lat, center.lon) >=
-              distance_m(current.lat, current.lon, center.lat, center.lon) + move_delta_m
-    fast?(current, nxt) && farther
-  end
-
   def travel_step?(current, nxt)
     return false unless nxt
 
@@ -495,17 +721,11 @@ class Locations::DwellBoundary
 
   def step_speed(current, nxt)
     elapsed = nxt.timestamp - current.timestamp
-    return 0.0 if elapsed <= 0
-
+    elapsed = 1 if elapsed < 1
     distance_m(current.lat, current.lon, nxt.lat, nxt.lon) / elapsed
   end
 
   def distance_m(lat1, lon1, lat2, lon2)
-    return 0.0 if lat1.nil? || lon1.nil? || lat2.nil? || lon2.nil?
-
-    mean_lat = ((lat1 + lat2) / 2.0) * Math::PI / 180.0
-    east = (lon2 - lon1) * METERS_PER_DEGREE * Math.cos(mean_lat)
-    north = (lat2 - lat1) * METERS_PER_DEGREE
-    Math.sqrt((east**2) + (north**2))
+    self.class.distance_m(lat1, lon1, lat2, lon2)
   end
 end

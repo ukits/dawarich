@@ -37,7 +37,8 @@ class Tracks::StationaryStops
     [route_gap_seconds, [route_gap_seconds, visit_seconds].min].uniq
   end
 
-  # samples: [[timestamp, lon, lat, accuracy], ...] ordered by timestamp. Accuracy may be omitted.
+  # samples: [[timestamp, lon, lat, accuracy], ...] ordered by timestamp.
+  # A missing or non-positive accuracy does not decide a boundary.
   # Indexes in the returned set are visit points: they are the track breaks.
   def self.break_indexes(samples, threshold_seconds = MIN_VISIT_STOP_SECONDS, radius_meters = DEFAULT_RADIUS_METERS,
                          min_dwell_seconds: nil, places: nil, timezone: nil, locked_visits: nil)

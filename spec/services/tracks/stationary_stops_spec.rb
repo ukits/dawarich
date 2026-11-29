@@ -6,8 +6,8 @@ RSpec.describe Tracks::StationaryStops do
   let(:latitude) { -40.0 }
   let(:meters_per_lon_degree) { 111_320 * Math.cos(latitude * Math::PI / 180) }
 
-  def sample(minute, east_meters)
-    [minute * 60, -140.0 + east_meters / meters_per_lon_degree, latitude]
+  def sample(minute, east_meters, accuracy: 5)
+    [minute * 60, -140.0 + east_meters / meters_per_lon_degree, latitude, accuracy]
   end
 
   describe '.radius_for' do

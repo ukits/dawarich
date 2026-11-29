@@ -29,7 +29,7 @@ RSpec.describe Locations::DwellBoundary do
     result.assignments
   end
 
-  it 'starts the visit at the first inside point that is no longer closing on the centre' do
+  it 'starts the visit at the first inside point after the approach has stopped' do
     points = [
       fix(base, deast: 300),
       fix(base + 10, deast: 150),
@@ -37,28 +37,108 @@ RSpec.describe Locations::DwellBoundary do
       fix(base + 30, deast: 40),
       fix(base + 40, deast: 20),
       fix(base + 50, deast: 12)
-    ] + (1..6).map { |minute| fix(base + 50 + (minute * 60), deast: 12) }
+    ] + (1..12).map { |minute| fix(base + 50 + (minute * 60), deast: 12) }
 
     result = partition(points)
 
     expect_dwell_coverage!(result)
-    expect(kinds(result)[0, 4]).to eq(%i[track track track track])
-    expect(kinds(result)[4]).to eq(:visit)
-    expect(kinds(result).drop(4)).to all(eq(:visit))
-    expect(result.visits.first.start_ts).to eq(base + 40)
+    expect(kinds(result)[0, 6]).to all(eq(:track))
+    expect(kinds(result).drop(6)).to all(eq(:visit))
+    expect(result.visits.first.start_ts).to eq(base + 110)
+    expect(result.visits.first.place_id).to eq(7)
   end
 
-  it 'keeps a slow walk inside R and ends the visit on the first fast departure' do
-    stay = (0..6).map { |minute| fix(base + (minute * 60), deast: minute) }
-    walk = [fix(base + 420, deast: 30), fix(base + 480, deast: 55)]
-    leave = [fix(base + 490, deast: 80)]
+  it 'ends a visit on a slow walk of three steps that cover at least 20 m' do
+    stay = (0..6).map { |minute| fix(base + (minute * 60)) }
+    walk = [fix(base + 380, deast: 8), fix(base + 400, deast: 16), fix(base + 420, deast: 24)]
 
-    result = partition(stay + walk + leave)
+    result = partition(stay + walk)
 
     expect_dwell_coverage!(result)
-    expect(kinds(result)[0, 8]).to all(eq(:visit))
+    expect(kinds(result)[0, 7]).to all(eq(:visit))
+    expect(kinds(result).drop(7)).to all(eq(:track))
+    expect(result.visits.first.end_ts).to eq(base + 360)
+  end
+
+  it 'does not treat one fast step inside R as a departure when the next minute comes back' do
+    stay = (0..6).map { |minute| fix(base + (minute * 60)) }
+    blip = fix(base + 370, deast: 20)
+    back = (0..6).map { |minute| fix(base + 400 + (minute * 60)) }
+
+    result = partition(stay + [blip] + back)
+
+    expect_dwell_coverage!(result)
+    expect(result.visits.size).to eq(1)
+    expect(result.tracks).to be_empty
+    expect(result.visits.first.end_ts).to eq(back.last[:timestamp])
+  end
+
+  it 'keeps a fast step inside R in the visit when nothing follows within 60 seconds' do
+    stay = (0..6).map { |minute| fix(base + (minute * 60)) }
+    last = fix(base + 370, deast: 20)
+
+    result = partition(stay + [last])
+
+    expect_dwell_coverage!(result)
+    expect(result.tracks).to be_empty
+    expect(result.visits.first.end_ts).to eq(base + 370)
+  end
+
+  it 'ends the visit immediately when the next fix is already outside R' do
+    stay = (0..6).map { |minute| fix(base + (minute * 60)) }
+    leave = fix(base + 370, deast: 250)
+
+    result = partition(stay + [leave])
+
+    expect_dwell_coverage!(result)
+    expect(result.visits.first.end_ts).to eq(base + 360)
     expect(kinds(result).last).to eq(:track)
-    expect(result.visits.first.end_ts).to eq(base + 480)
+  end
+
+  it 'leaves a point to the neighbour that is more than 10 m closer' do
+    neighbour = { id: 8, lat: lat0, lon: lon0 + east(80), radius: 50 }
+    near_neighbour = (0..6).map { |minute| fix(base + (minute * 60), deast: 46) }
+
+    result = partition(near_neighbour, places: [place.merge(radius: 50), neighbour])
+
+    expect_dwell_coverage!(result)
+    expect(result.visits.size).to eq(1)
+    expect(result.visits.first.place_id).to eq(8)
+  end
+
+  it 'keeps the current place when the neighbour is closer by 10 m or less' do
+    neighbour = { id: 8, lat: lat0, lon: lon0 + east(80), radius: 50 }
+    near_here = (0..6).map { |minute| fix(base + (minute * 60), deast: 30) }
+
+    result = partition(near_here, places: [place.merge(radius: 50), neighbour])
+
+    expect_dwell_coverage!(result)
+    expect(result.visits.size).to eq(1)
+    expect(result.visits.first.place_id).to eq(7)
+  end
+
+  it 'ignores fixes whose accuracy is missing or not positive' do
+    zeros = (0..6).map { |minute| fix(base + (minute * 60), accuracy: 0) }
+    stay = (0..6).map { |minute| fix(base + (minute * 60)) }
+    missing = fix(base + 30, deast: 500, accuracy: nil)
+
+    expect(partition(zeros).visits).to be_empty
+    result = partition(stay + [missing])
+    expect_dwell_coverage!(result)
+    expect(result.visits.size).to eq(1)
+    expect(result.tracks).to be_empty
+    expect(result.visits.first.indexes).to include(stay.size)
+  end
+
+  it 'uses 50 m for a place that has no visit radius' do
+    inside = (0..6).map { |minute| fix(base + (minute * 60), deast: 40) }
+    outside = fix(base + 420, deast: 70)
+
+    result = partition(inside + [outside], places: [{ id: 3, lat: lat0, lon: lon0, radius: nil }])
+
+    expect_dwell_coverage!(result)
+    expect(kinds(result)[0, 7]).to all(eq(:visit))
+    expect(kinds(result).last).to eq(:track)
   end
 
   it 'keeps the walk to a car 80 m away inside the visit and starts the track at the drive' do

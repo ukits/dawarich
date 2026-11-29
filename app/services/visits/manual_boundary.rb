@@ -16,7 +16,8 @@ class Visits::ManualBoundary
   end
 
   def self.realign_visit!(visit, within: nil)
-    return unless visit&.confirmed? && visit.deleted_at.nil? && visit.started_at && visit.ended_at
+    return unless visit&.deleted_at.nil? && visit.started_at && visit.ended_at
+    return if visit.declined?
 
     range = visit.started_at.to_i..visit.ended_at.to_i
     release_outside(visit, range, within)
@@ -47,7 +48,6 @@ class Visits::ManualBoundary
 
   def self.lock_for(visit)
     place = visit.place
-    radius = place&.visit_radius.to_i
     {
       id: visit.id,
       start_ts: visit.started_at.to_i,
@@ -55,7 +55,7 @@ class Visits::ManualBoundary
       place_id: visit.place_id,
       center_lat: place&.latitude,
       center_lon: place&.longitude,
-      radius_m: radius.positive? ? radius : nil
+      radius_m: Locations::DwellBoundary.place_radius_of(place)
     }
   end
 
@@ -77,6 +77,7 @@ class Visits::ManualBoundary
     scope = Point.where(user_id: visit.user_id, timestamp: range)
     scope = scope.where(timestamp: within) if within
     scope.where(visit_id: [nil, visit.id]).update_all(visit_id: visit.id)
+    return unless visit.confirmed?
 
     machine_ids = Visit.machine_detected.where(user_id: visit.user_id).select(:id)
     scope.where(visit_id: machine_ids).update_all(visit_id: visit.id)

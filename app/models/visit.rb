@@ -22,6 +22,7 @@ class Visit < ApplicationRecord
   # after_*_commit hooks would silently keep only the last registration.
   after_commit :cleanup_place_if_orphan, on: %i[update destroy], if: :left_active_state?
   after_commit :bust_timeline_month_summary_cache, unless: -> { demo? && previously_new_record? }
+  before_destroy :restore_jumped_points
   after_commit :sync_tracks_after_visit_change, on: %i[create update]
 
   validates :started_at, :ended_at, :duration, :status, presence: true
@@ -190,14 +191,26 @@ class Visit < ApplicationRecord
     return if demo? || user_id.blank? || started_at.blank?
 
     if saved_change_to_deleted_at? && deleted_at.present?
+      Locations::DwellBoundary::JumpMover.restore!(self)
       points.update_all(visit_id: nil)
       Tracks::RebuildAroundVisit.enqueue(self)
     elsif track_relevant_visit? && track_relevant_change?
-      return if previously_new_record? && detection_version.present?
+      if previously_new_record? && detection_version.present?
+        Locations::DwellBoundary::JumpMover.apply!(self)
+        return
+      end
 
-      Visits::ManualBoundary.realign_visit!(self) if confirmed? && deleted_at.nil?
+      if deleted_at.nil? && ended_at.present? &&
+         (confirmed? || saved_change_to_started_at? || saved_change_to_ended_at?)
+        Visits::ManualBoundary.realign_visit!(self)
+        Locations::DwellBoundary::JumpMover.apply!(self)
+      end
       Tracks::RebuildAroundVisit.enqueue(self)
     end
+  end
+
+  def restore_jumped_points
+    Locations::DwellBoundary::JumpMover.restore!(self)
   end
 
   def track_relevant_visit?

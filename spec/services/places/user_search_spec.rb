@@ -7,6 +7,13 @@ RSpec.describe Places::UserSearch do
   let!(:place) { create(:place, user: user, latitude: 52, longitude: 13) }
   subject(:results) { described_class.new(user: user, latitude: 52, longitude: 13, radius: 0.1, limit: 50).call }
 
+  it 'counts active visits on a saved Place' do
+    create_list(:visit, 2, user: user, place: place)
+    create(:visit, user: user, place: place, status: :declined)
+
+    expect(results.find { |result| result[:id] == place.id }[:visits_count]).to eq(2)
+  end
+
   it 'distinguishes saved Places with visits from unused Places for visit preselection' do
     unused = create(:place, user: user, latitude: 52.0001, longitude: 13)
     create(:visit, user: user, place: place)

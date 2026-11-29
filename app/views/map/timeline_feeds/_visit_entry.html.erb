@@ -22,6 +22,7 @@
     data-ended-at="<%= entry[:ended_at] %>"
     data-search-tokens="<%= visit_entry_search_tokens(entry) %>"
     data-controller="visit-editor<%= ' visit-place-search' if coords %>"
+    data-visit-editor-timezone-value="<%= Time.zone.tzinfo.name %>"
     <% if coords %>
       data-visit-lat="<%= coords[:lat] %>"
       data-visit-lng="<%= coords[:lng] %>"
@@ -113,6 +114,26 @@
   <div class="visit-row__editor hidden"
        data-visit-editor-target="panel"
        data-action="click->timeline-feed#stopPropagation keydown->timeline-feed#stopPropagation">
+    <div class="visit-editor__times">
+      <label class="visit-editor__time">
+        <span class="visit-editor__label"><%= t('.start_time') %></span>
+        <input type="datetime-local" step="1"
+               value="<%= visit_editor_clock(entry[:started_at]) %>"
+               class="input input-xs input-bordered"
+               data-visit-editor-target="startTime"
+               data-action="input->visit-editor#previewTimes"
+               data-testid="visit-editor-start">
+      </label>
+      <label class="visit-editor__time">
+        <span class="visit-editor__label"><%= t('.end_time') %></span>
+        <input type="datetime-local" step="1"
+               value="<%= visit_editor_clock(entry[:ended_at]) %>"
+               class="input input-xs input-bordered"
+               data-visit-editor-target="endTime"
+               data-action="input->visit-editor#previewTimes"
+               data-testid="visit-editor-end">
+      </label>
+    </div>
     <label class="visit-editor__label" for="visit-editor-name-<%= entry[:visit_id] %>"><%= t('.name') %></label>
     <%= form_with url: visit_path(entry[:visit_id]), scope: :visit, method: :patch,
                   class: 'visit-editor__name-form' do |f| %>
@@ -125,7 +146,6 @@
     <% end %>
 
     <% if coords %>
-      <label class="visit-editor__label"><%= t('.attached_place') %></label>
       <div class="visit-row__place-search" data-visit-place-search-target="mount"></div>
     <% end %>
 

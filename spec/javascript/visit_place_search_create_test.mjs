@@ -137,3 +137,64 @@ test("Enter in the form picker search prevents implicit form submission", () => 
   input.dispatchEvent(letter)
   assert.equal(letter.defaultPrevented, false)
 })
+
+test("a saved Place uses id, compact distance, and visit count", () => {
+  const search = new context.VisitPlaceSearch(42, 52.52, 13.405, {})
+  search.list = {
+    innerHTML: "",
+    querySelectorAll: () => [],
+    querySelector: () => null,
+  }
+  search.render(
+    [
+      {
+        id: 7,
+        name: "Home",
+        latitude: 52.52,
+        longitude: 13.405,
+        visits_count: 53,
+      },
+    ],
+    "",
+  )
+  assert.match(search.list.innerHTML, /visit-row__title/)
+  assert.match(search.list.innerHTML, /visit-row__meta/)
+  assert.match(search.list.innerHTML, /Place #7 · 0m · 53 visits/)
+})
+
+test("a geocoding candidate keeps its kind and does not use the Place id line", () => {
+  const search = new context.VisitPlaceSearch(42, 52.52, 13.405, {})
+  search.list = {
+    innerHTML: "",
+    querySelectorAll: () => [],
+    querySelector: () => null,
+  }
+  search.render(
+    [
+      {
+        name: "Corner",
+        latitude: 52.52,
+        longitude: 13.405,
+        osm_value: "cafe",
+      },
+    ],
+    "",
+  )
+  assert.match(search.list.innerHTML, /Cafe · 0 m/)
+  assert.doesNotMatch(search.list.innerHTML, /Place #/)
+})
+
+test("the search panel has no divider", () => {
+  const input = new EventTarget()
+  input.focus = () => {}
+  const mount = {
+    innerHTML: "",
+    querySelector(selector) {
+      return selector === "[data-search-input]" ? input : {}
+    },
+  }
+  const search = new context.VisitPlaceSearch(42, 52.52, 13.405, mount)
+  search.fetchResults = () => {}
+  search.openPanel()
+  assert.doesNotMatch(mount.innerHTML, /border-t/)
+})

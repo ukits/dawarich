@@ -1326,6 +1326,8 @@ pl:
         pts: pts
         unnamed_visit: Wizyta bez nazwy
         edit: Edytuj
+        start_time: Czas rozpoczęcia
+        end_time: Czas zakończenia
         name: Nazwa
         save: Zapisz
         attached_place: Powiązane miejsce

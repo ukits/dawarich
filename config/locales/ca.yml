@@ -1314,6 +1314,8 @@ ca:
         pts: pts
         unnamed_visit: Visita sense nom
         edit: Edita
+        start_time: Hora d'inici
+        end_time: Hora de finalització
         name: Nom
         save: Desa
         attached_place: Lloc associat

@@ -221,7 +221,7 @@ export class VisitPlaceSearch {
 
   shellHtml() {
     return `
-      <div class="visit-search-panel mt-2 border-t border-base-300 pt-2">
+      <div class="visit-search-panel mt-2">
         <input type="text" data-search-input placeholder="${translate("places.search_placeholder")}"
                maxlength="200"
                class="input input-bordered input-xs w-full mb-2"
@@ -235,15 +235,32 @@ export class VisitPlaceSearch {
   }
 
   placeRow(place, idx) {
-    const meta = [
+    const description = place.id
+      ? this.savedPlaceMeta(place)
+      : this.geocodedMeta(place)
+    return `<li class="w-full"><a data-select-place="${idx}" onclick="event.stopPropagation()" class="${this.rowClass()}">
+      <span class="visit-row__title"><span>${this.escape(place.name)}</span></span>
+      ${description ? `<span class="visit-row__meta">${this.escape(description)}</span>` : ""}</a></li>`
+  }
+
+  savedPlaceMeta(place) {
+    const distance = this.formatCompactDistance(
+      this.distanceMeters(place.latitude, place.longitude),
+    )
+    const count = Number(place.visits_count)
+    const visits = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0
+    return [`Place #${place.id}`, distance, `${visits} visits`]
+      .filter(Boolean)
+      .join(" · ")
+  }
+
+  geocodedMeta(place) {
+    return [
       this.placeKind(place),
       this.formatDistance(this.distanceMeters(place.latitude, place.longitude)),
     ]
       .filter(Boolean)
       .join(" · ")
-    return `<li class="w-full"><a data-select-place="${idx}" onclick="event.stopPropagation()" class="${this.rowClass()}">
-      <span class="block truncate">${this.escape(place.name)}</span>
-      ${meta ? `<span class="block text-xs opacity-60 truncate">${this.escape(meta)}</span>` : ""}</a></li>`
   }
 
   placeKind(place) {
@@ -257,6 +274,13 @@ export class VisitPlaceSearch {
     return meters < 1000
       ? `${Math.round(meters)} m`
       : `${(meters / 1000).toFixed(1)} km`
+  }
+
+  formatCompactDistance(meters) {
+    if (!Number.isFinite(meters)) return ""
+    return meters < 1000
+      ? `${Math.round(meters)}m`
+      : `${(meters / 1000).toFixed(1)}km`
   }
 
   createRow(query) {

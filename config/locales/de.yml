@@ -1361,6 +1361,8 @@ de:
       visit_entry:
         unnamed_visit: Unbenannter Besuch
         edit: Bearbeiten
+        start_time: Startzeit
+        end_time: Endzeit
         name: Name
         save: Speichern
         attached_place: Verknüpfter Ort

@@ -34,6 +34,18 @@ RSpec.describe 'Timeline coordinates for visits without a place', type: :request
     expect(row['data-visit-lat'].to_f).to be_within(1e-8).of(52.51)
     expect(row['data-visit-lng'].to_f).to be_within(1e-8).of(13.41)
     expect(row.at_css('[data-visit-place-search-target="mount"]')).to be_present
+    editor = row.at_css('.visit-row__editor')
+    start = editor.at_css('[data-testid="visit-editor-start"]')
+    finish = editor.at_css('[data-testid="visit-editor-end"]')
+    expect(start['type']).to eq('datetime-local')
+    expect(finish['type']).to eq('datetime-local')
+    expect(start['step']).to eq('1')
+    expect(finish['step']).to eq('1')
+    expect(start['value']).to eq('2026-09-04T12:00:00')
+    expect(finish['value']).to eq('2026-09-04T13:00:00')
+    expect(editor.to_html.index('visit-editor-start')).to be < editor.to_html.index('visit-editor-name')
+    expect(editor.at_css('form [data-testid="visit-editor-start"]')).to be_nil
+    expect(editor.text).not_to include('Attached place')
   end
 
   it 'keeps the location after a Turbo rename rebuilds the single row' do

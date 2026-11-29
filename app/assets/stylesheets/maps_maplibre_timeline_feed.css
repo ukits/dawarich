@@ -648,6 +648,25 @@
   margin-bottom: 4px;
 }
 
+.visit-editor__times {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.visit-editor__time {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.visit-editor__time input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .visit-editor__name-form {
   display: flex;
   gap: 6px;
@@ -718,6 +737,11 @@
 .visit-row__place-search {
   grid-column: 1 / -1;
   min-width: 0;
+}
+
+/* Create New Visit sits outside .timeline-entries, where this tone is set. */
+.visit-search-panel {
+  --tl-text-2: oklch(var(--bc) / 0.66);
 }
 
 /* Belt + suspenders — ensure the content cell (and anything inside it like

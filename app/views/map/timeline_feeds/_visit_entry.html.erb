@@ -57,7 +57,7 @@
 
   <div class="visit-row__content">
     <div class="visit-row__title">
-      <span data-testid="visit-name-<%= entry[:visit_id] %>" title="<%= visit_entry_track_title(entry) %>">
+      <span data-testid="visit-name-<%= entry[:visit_id] %>" title="<%= visit_entry_place_title(entry) %>">
         <%= name_parts[:primary] %>
         <% if visit_entry_status(entry) == 'suggested' %>
           <span class="visit-name-dot" data-testid="visit-suggested-dot" role="img" aria-label="<%= t('statuses.suggested') %>"></span>

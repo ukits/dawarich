@@ -89,10 +89,10 @@ module TimelineHelper
   # Each operates directly on the serialized hash payload to avoid per-row
   # Visit.find (N+1).
 
-  def visit_entry_track_title(entry)
-    return '' if entry[:track_id].blank?
+  def visit_entry_place_title(entry)
+    return '' if entry[:place_id].blank?
 
-    "Track ID ##{entry[:track_id]} · #{entry[:track_visit_count]} visits"
+    "Place ID ##{entry[:place_id]} · #{entry[:place_visit_count]} visits"
   end
 
   def visit_entry_display_name(entry)

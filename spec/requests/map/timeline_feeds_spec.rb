@@ -72,7 +72,8 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(visit.id).not_to eq(place.id)
           expect(label).to eq("##{visit.id}")
           expect(label).not_to include('Place')
-          expect(row.at_css("[data-testid='visit-name-#{visit.id}']")['title']).to eq('')
+          expect(row.at_css("[data-testid='visit-name-#{visit.id}']")['title'])
+            .to eq("Place ID ##{place.id} · 1 visits")
           expect(bits).to eq(["0 pts", "##{visit.id}", '#cafe'])
           expect(row.css('.visit-row__sep').map(&:text)).to eq([' · ', ' · '])
         end
@@ -93,28 +94,22 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
         end
       end
 
-      context 'with visits that share a track through their points' do
-        let!(:linked_track) { create(:track, user: user) }
+      context 'with visits that share a place' do
+        let!(:shared_place) { create(:place, user: user, name: 'Station') }
         let!(:linked_visit) do
-          create(:visit, user: user, name: 'Station', started_at: day + 9.hours, ended_at: day + 10.hours,
-                         duration: 60)
+          create(:visit, user: user, place: shared_place, name: 'Station',
+                         started_at: day + 9.hours, ended_at: day + 10.hours, duration: 60)
         end
         let!(:other_visit) do
-          create(:visit, user: user, name: 'Next stop', started_at: day + 11.hours, ended_at: day + 12.hours,
-                         duration: 60)
+          create(:visit, user: user, place: shared_place, name: 'Next stop',
+                         started_at: day + 11.hours, ended_at: day + 12.hours, duration: 60)
         end
         let!(:plain_visit) do
-          create(:visit, user: user, name: 'Nowhere', started_at: day + 14.hours, ended_at: day + 15.hours,
-                         duration: 60)
+          create(:visit, user: user, place: nil, name: 'Nowhere',
+                         started_at: day + 14.hours, ended_at: day + 15.hours, duration: 60)
         end
 
-        before do
-          create(:point, user: user, visit: linked_visit, track: linked_track)
-          create(:point, user: user, visit: other_visit, track: linked_track)
-          create(:point, user: user, visit: other_visit, track: linked_track)
-        end
-
-        it 'names the shared track and how many visits it has' do
+        it 'names the place and how many visits it has' do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
           page = Nokogiri::HTML(response.body)
@@ -122,8 +117,8 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           other = page.at_css("[data-testid='visit-name-#{other_visit.id}']")
           plain = page.at_css("[data-testid='visit-name-#{plain_visit.id}']")
 
-          expect(linked['title']).to eq("Track ID ##{linked_track.id} · 2 visits")
-          expect(other['title']).to eq("Track ID ##{linked_track.id} · 2 visits")
+          expect(linked['title']).to eq("Place ID ##{shared_place.id} · 2 visits")
+          expect(other['title']).to eq("Place ID ##{shared_place.id} · 2 visits")
           expect(plain['title']).to eq('')
           expect(page.at_css("#visit_entry_#{linked_visit.id} .visit-row__place-id").text.strip)
             .to eq("##{linked_visit.id}")

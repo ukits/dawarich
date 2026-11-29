@@ -1093,6 +1093,8 @@ de:
         route_opacity: Deckkraft der Route
         point_size: Punktgröße
         size_of_location_point_markers_on_the_map: Größe der Standortpunkt-Markierungen auf der Karte
+        place_size: Orte / Besuche
+        size_of_place_markers_on_the_map: Größe der Orts- und Besuchsmarkierungen auf der Karte
         layer_colors: Ebenenfarben
         reset_to_defaults: Zurücksetzen auf Standardwerte
         distance_unit: Entfernungseinheit

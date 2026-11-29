@@ -11,6 +11,10 @@ const layerPath = path.join(
   repoRoot,
   "app/javascript/maps_maplibre/layers/places_layer.js",
 )
+const placeSizePath = path.join(
+  repoRoot,
+  "app/javascript/maps_maplibre/utils/place_size.js",
+)
 
 class BaseLayer {
   constructor(map, options = {}) {
@@ -42,9 +46,14 @@ function recordingMap() {
 }
 
 class HtmlLabelManager {
-  constructor() {
+  constructor(_map, options = {}) {
     this.features = []
     this.visible = true
+    this.offset = options.offset
+  }
+
+  setOffset(offset) {
+    this.offset = offset
   }
 
   sync(features) {
@@ -66,10 +75,14 @@ class HtmlLabelManager {
 
 const context = { BaseLayer, HtmlLabelManager }
 vm.createContext(context)
-const source = (await readFile(layerPath, "utf8"))
-  .replace(/^import .*\n/gm, "")
+const placeSizeSource = (await readFile(placeSizePath, "utf8")).replace(
+  /^export /gm,
+  "",
+)
+const source = `${placeSizeSource}\n${(await readFile(layerPath, "utf8"))
+  .replace(/^import[\s\S]*?from "[^"]+";?\n/gm, "")
   .replace("export class PlacesLayer", "class PlacesLayer")
-  .concat("\nglobalThis.PlacesLayer = PlacesLayer\n")
+  .concat("\nglobalThis.PlacesLayer = PlacesLayer\n")}`
 vm.runInContext(source, context)
 
 test("Places layer renders the Visit Radius boundary and center together", () => {
@@ -104,6 +117,33 @@ test("Place boundaries stay hidden until the boundaries toggle is on", () => {
   assert.equal(map.visibility["places-radius-fill"], "none")
   assert.equal(map.visibility.places, "none")
   assert.equal(layer.labels.visible, false)
+})
+
+test("the saved place radius is the center marker size", () => {
+  const paints = []
+  const map = {
+    ...recordingMap(),
+    setPaintProperty: (layerId, property, value) => {
+      paints.push([layerId, property, value])
+    },
+  }
+  const layer = new context.PlacesLayer(map, { placeRadius: 4 })
+
+  assert.equal(layer.getLayerConfigs()[2].paint["circle-radius"], 4)
+  assert.equal(layer.labels.offset[1], 2)
+
+  layer.setPlaceRadius(9)
+  assert.equal(layer.labels.offset[1], 12)
+  layer.setPlaceRadius(99)
+  assert.equal(layer.placeRadius, 12)
+  assert.equal(layer.labels.offset[1], 18)
+  assert.deepEqual(paints, [
+    ["places", "circle-radius", 9],
+    ["places", "circle-radius", 12],
+  ])
+
+  assert.equal(new context.PlacesLayer(map).placeRadius, 10)
+  assert.equal(new context.PlacesLayer(map, { placeRadius: 0 }).placeRadius, 2)
 })
 
 test("Place boundaries follow the saved toggle on first render", () => {

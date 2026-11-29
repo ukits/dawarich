@@ -1043,6 +1043,8 @@ en:
         route_opacity: Route Opacity
         point_size: Point Size
         size_of_location_point_markers_on_the_map: Size of location point markers on the map
+        place_size: Place / Visit Size
+        size_of_place_markers_on_the_map: Size of place and visit markers on the map
         layer_colors: Layer Colors
         reset_to_defaults: Reset to defaults
         distance_unit: Distance Unit

@@ -222,6 +222,12 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 - F15의 버그. `Place #%{id}`를 따옴표로 감싸 YAML `#` 주석으로 id가 잘리지 않게 함 (PR #2, `8acef9090`)
 - visit card·로케일 interpolation에 id가 남음. 타임라인 행의 `#id` 표기는 F22
 
+### F24 — Place / Visit 마커 크기
+
+- 지도 설정의 Point Size 바로 아래 Place / Visit Size. 키는 `place_radius` (2–12px, 기본 10)
+- 그 값이 Place 중심 원과 Visit 원의 `circle-radius`를 같이 바꾼다
+- 원 아래 명칭은 반지름 1px 감소마다 원에 1px 다가가고, 1px 증가마다 1px 멀어진다
+
 ### F22 — Timeline 의 Visit 종료시간 표시
 
 - 시작 시각 아래 종료 시각. 종료 시각은 `- `와 `oklch(var(--bc) / 0.4)`
@@ -259,4 +265,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-11-29 (F23 Timeline 추천 Visit 확정)*
+*마지막 갱신: 2026-11-29 (F23 Timeline 추천 Visit 확정, F24 Place / Visit Size)*

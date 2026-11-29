@@ -1,19 +1,35 @@
 import { HtmlLabelManager } from "../utils/html_label_manager"
+import {
+  clampPlaceRadius,
+  DEFAULT_PLACE_RADIUS,
+  placeLabelOffset,
+} from "../utils/place_size"
 import { BaseLayer } from "./base_layer"
 
 export class PlacesLayer extends BaseLayer {
   constructor(map, options = {}) {
     super(map, { id: "places", ...options })
+    this.placeRadius = clampPlaceRadius(
+      options.placeRadius ?? DEFAULT_PLACE_RADIUS,
+    )
     this.labels = new HtmlLabelManager(map, {
       className: "map-html-label map-html-label--places",
       anchor: "top",
-      offset: [0, 14],
+      offset: placeLabelOffset(this.placeRadius),
       visible: this.visible,
     })
     this.labels.setOpacity((feature) =>
       feature.properties?.archived ? 0.5 : 1,
     )
     this.boundariesVisible = options.boundariesVisible === true
+  }
+
+  setPlaceRadius(radius) {
+    this.placeRadius = clampPlaceRadius(radius)
+    this.labels?.setOffset(placeLabelOffset(this.placeRadius))
+    if (!this.map.getLayer?.(this.id)) return
+
+    this.map.setPaintProperty(this.id, "circle-radius", this.placeRadius)
   }
 
   setBoundariesVisible(visible) {
@@ -108,7 +124,7 @@ export class PlacesLayer extends BaseLayer {
         source: this.sourceId,
         filter: ["==", ["get", "featureKind"], "center"],
         paint: {
-          "circle-radius": 10,
+          "circle-radius": this.placeRadius,
           "circle-color": [
             "case",
             ["==", ["get", "archived"], true],

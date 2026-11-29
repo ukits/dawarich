@@ -235,6 +235,13 @@ async function loadSettingsController(settingsManager, overrides = {}) {
     ),
     "utf8",
   )
+  const placeSizeSource = await readFile(
+    new URL(
+      "../../app/javascript/maps_maplibre/utils/place_size.js",
+      import.meta.url,
+    ),
+    "utf8",
+  )
   const withoutImports = controllerSource.replace(
     /^import[\s\S]*?from "[^"]+";?\n/gm,
     "",
@@ -256,6 +263,7 @@ async function loadSettingsController(settingsManager, overrides = {}) {
     const translate = globalThis.__settingsManagerTranslate ?? ((key) => key)
     ${basemapUrlSource.replace(/^export /gm, "")}
     ${pointSizeSource.replace(/^export /gm, "")}
+    ${placeSizeSource.replace(/^export /gm, "")}
   `
   const url = `data:text/javascript;base64,${Buffer.from(`${dependencies}\n${withoutImports}`).toString("base64")}`
   return await import(`${url}#${Date.now()}`)
@@ -775,6 +783,42 @@ test("point size repaints the point layers at once and saves the clamped radius 
   ])
   assert.equal(valueTarget.textContent, "12px")
   assert.deepEqual(saved, [["pointRadius", 12]])
+})
+
+test("place size repaints the places layer and saves the clamped radius once", async () => {
+  const saved = []
+  const radii = []
+  const { SettingsController } = await loadSettingsController({
+    updateSetting: (key, value) => saved.push([key, value]),
+  })
+  const valueTarget = { textContent: "" }
+  const settings = {}
+  const controller = new SettingsController({
+    element: { querySelector: () => null },
+    settings,
+    hasPlaceRadiusValueTarget: true,
+    placeRadiusValueTarget: valueTarget,
+    layerManager: {
+      getLayer: (name) =>
+        name === "places" || name === "visits"
+          ? { setPlaceRadius: (radius) => radii.push([name, radius]) }
+          : null,
+    },
+  })
+
+  controller.updatePlaceRadius({ target: { value: "8" } })
+  controller.updatePlaceRadius({ target: { value: "99" } })
+  await new Promise((resolve) => setTimeout(resolve, 200))
+
+  assert.deepEqual(radii, [
+    ["places", 8],
+    ["visits", 8],
+    ["places", 12],
+    ["visits", 12],
+  ])
+  assert.equal(settings.placeRadius, 12)
+  assert.equal(valueTarget.textContent, "12px")
+  assert.deepEqual(saved, [["placeRadius", 12]])
 })
 
 test("reset drops a pending colour save so it cannot land after the reset", async () => {

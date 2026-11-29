@@ -28,6 +28,7 @@ RSpec.describe Users::SafeSettings do
             merge_threshold_minutes: 15,
             live_map_enabled: true,
             point_radius: 6,
+            place_radius: 10,
             track_color: '#6366F1',
             immich_url: nil,
             immich_api_key: nil,
@@ -115,6 +116,7 @@ RSpec.describe Users::SafeSettings do
             'live_map_enabled' => false,
             'route_opacity' => 80,
             'point_radius' => 6,
+            'place_radius' => 10,
             'route_color' => '#0000ff',
             'track_color' => '#6366F1',
             'immich_url' => 'https://immich.example.com',
@@ -185,6 +187,7 @@ RSpec.describe Users::SafeSettings do
             merge_threshold_minutes: 20,
             live_map_enabled: false,
             point_radius: 6,
+            place_radius: 10,
             track_color: '#0000ff',
             immich_url: 'https://immich.example.com',
             immich_api_key: 'immich-key',
@@ -246,6 +249,24 @@ RSpec.describe Users::SafeSettings do
 
     it 'returns the user value within range' do
       expect(described_class.new({ 'point_radius' => 3 }).point_radius).to eq(3)
+    end
+  end
+
+  describe '#place_radius' do
+    it 'returns 10 when missing' do
+      expect(described_class.new({}).place_radius).to eq(10)
+    end
+
+    it 'clamps below the minimum to 2' do
+      expect(described_class.new({ 'place_radius' => 1 }).place_radius).to eq(2)
+    end
+
+    it 'clamps above the maximum to 12' do
+      expect(described_class.new({ 'place_radius' => 99 }).place_radius).to eq(12)
+    end
+
+    it 'returns the user value within range' do
+      expect(described_class.new({ 'place_radius' => 8 }).place_radius).to eq(8)
     end
   end
 

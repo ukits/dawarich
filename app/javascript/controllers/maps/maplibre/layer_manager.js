@@ -364,6 +364,7 @@ export class LayerManager {
     if (!this.layers.visitsLayer) {
       this.layers.visitsLayer = new VisitsLayer(this.map, {
         visible: this.settings.visitsEnabled || false,
+        placeRadius: this.settings.placeRadius,
       })
       this.layers.visitsLayer.add(visitsGeoJSON)
     } else {
@@ -376,6 +377,7 @@ export class LayerManager {
       this.layers.placesLayer = new PlacesLayer(this.map, {
         visible: this.settings.placesEnabled || false,
         boundariesVisible: this.settings.placeBoundariesEnabled || false,
+        placeRadius: this.settings.placeRadius,
       })
       this.layers.placesLayer.add(placesGeoJSON)
       if (this.map.getLayer("visits")) {

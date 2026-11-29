@@ -1093,6 +1093,8 @@ es:
         route_opacity: Ocultidad de ruta
         point_size: Tamaño de los puntos
         size_of_location_point_markers_on_the_map: Tamaño de los marcadores de puntos de ubicación en el mapa
+        place_size: Tamaño de lugares / visitas
+        size_of_place_markers_on_the_map: Tamaño de los marcadores de lugares y visitas en el mapa
         layer_colors: Colores de capa
         reset_to_defaults: Restablecer a valores por defecto
         distance_unit: Unidad de distancia

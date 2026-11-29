@@ -4,16 +4,18 @@ import test from "node:test"
 
 const read = (path) =>
   readFile(new URL(`../../app/javascript/${path}`, import.meta.url), "utf8")
-const strip = (source) => source.replace(/^import .*\n/gm, "")
+const strip = (source) =>
+  source.replace(/^import[\s\S]*?from "[^"]+";?\n/gm, "")
 const source = await read("maps_maplibre/utils/html_label_manager.js")
 const dependencies = `
   const document = { createElement: () => ({ style: {}, textContent: "" }) }
   const maplibregl = { Marker: class {
-    constructor(options) { this.element = options.element }
+    constructor(options) { this.element = options.element; this.offset = options.offset }
     setLngLat(coords) { this.coords = coords; return this }
     addTo(map) { this.map = map; return this }
     getElement() { return this.element }
     setOpacity(value) { this.opacity = String(value); return this }
+    setOffset(offset) { this.offset = offset; return this }
     remove() { this.removed = true }
   } }
 `
@@ -23,6 +25,10 @@ const { HtmlLabelManager, VisitsLayer } = await import(
       strip(source) +
       (await read("maps_maplibre/layers/base_layer.js")) +
       '\nconst getVisitMarkerColor = () => "green"\n' +
+      strip(await read("maps_maplibre/utils/place_size.js")).replace(
+        /^export /gm,
+        "",
+      ) +
       strip(await read("maps_maplibre/layers/visits_layer.js")),
   ).toString("base64")}`
 )
@@ -121,4 +127,35 @@ test("visit labels follow status, layer visibility and opacity, and are cleared 
   assert.equal(marker.removed, true)
   assert.equal(sources.size, 0)
   assert.equal(layers.size, 0)
+})
+
+test("place radius sizes the visit circle and moves its name toward or away from it", () => {
+  const paints = []
+  const layers = new Map()
+  const map = {
+    getSource: () => ({ setData() {} }),
+    addSource() {},
+    getLayer: (id) => layers.get(id),
+    addLayer: (layer) => layers.set(layer.id, layer),
+    setLayoutProperty() {},
+    setPaintProperty: (id, property, value) =>
+      paints.push([id, property, value]),
+  }
+  const visits = new VisitsLayer(map, { placeRadius: 10 })
+  visits.add({ features: [feature(1)] })
+
+  assert.equal(layers.get("visits").paint["circle-radius"], 10)
+  assert.deepEqual(visits.labels.offset, [0, 12])
+  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 12])
+
+  visits.setPlaceRadius(9)
+  assert.equal(visits.placeRadius, 9)
+  assert.deepEqual(visits.labels.offset, [0, 10])
+  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 10])
+  visits.setPlaceRadius(11)
+  assert.deepEqual(visits.labels.offset, [0, 14])
+  assert.deepEqual(paints, [
+    ["visits", "circle-radius", 9],
+    ["visits", "circle-radius", 11],
+  ])
 })

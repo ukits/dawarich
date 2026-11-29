@@ -151,7 +151,7 @@
 
     <div class="visit-editor__foot">
       <% if visit_entry_status(entry) == 'suggested' %>
-        <%= button_to t('statuses.confirmed'), visit_path(entry[:visit_id]),
+        <%= button_to t('visits.buttons.confirm'), visit_path(entry[:visit_id]),
                       method: :patch,
                       params: {
                         visit: { status: 'confirmed' },

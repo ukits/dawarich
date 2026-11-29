@@ -151,7 +151,7 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(row.at_css('.visit-row__actions [data-testid="visit-confirm"]')).to be_nil
           foot = row.at_css('.visit-editor__foot')
           expect(foot.css('[data-testid]').map { |node| node['data-testid'] }).to eq(%w[visit-confirm visit-delete])
-          expect(foot.at_css('[data-testid="visit-confirm"]').text).to include('Confirmed')
+          expect(foot.at_css('[data-testid="visit-confirm"]').text.strip).to eq('Confirm')
           expect(foot.at_css('input[name="visit[status]"]')['value']).to eq('confirmed')
           expect(foot.at_css('form.visit-editor__confirm-form')['action']).to eq(visit_path(bare_suggested))
           expect(row.at_css('.visit-row__place-id').text.strip).to eq("##{bare_suggested.id}")

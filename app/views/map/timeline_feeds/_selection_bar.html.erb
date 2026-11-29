@@ -3,6 +3,22 @@
      class="selection-bar" hidden>
   <span class="selection-bar__count" data-timeline-feed-target="selectionCount"><%= t('.selected') %></span>
   <span class="selection-bar__actions">
+    <%= form_with url: bulk_update_visits_path, method: :patch,
+                  data: { timeline_feed_target: 'confirmForm',
+                          action: 'submit->timeline-feed#submitBulkConfirm' },
+                  class: 'selection-bar__form' do |_f| %>
+      <%= hidden_field_tag :date, date, id: nil %>
+      <%= hidden_field_tag :status, 'confirmed', id: nil %>
+      <button type="submit"
+              class="selection-bar__action selection-bar__confirm"
+              data-timeline-feed-target="confirmButton"
+              data-testid="visit-bulk-confirm"
+              title="<%= t('visits.buttons.confirm') %>"
+              disabled>
+        <%= t('visits.buttons.confirm') %>
+      </button>
+    <% end %>
+
     <%= form_with url: merge_visits_path, method: :post,
                   data: { timeline_feed_target: 'selectionForm',
                           action: 'submit->timeline-feed#submitMerge' },

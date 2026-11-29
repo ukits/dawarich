@@ -24,6 +24,8 @@ export default class extends Controller {
     "mergeButton",
     "deleteForm",
     "deleteButton",
+    "confirmForm",
+    "confirmButton",
   ]
 
   connect() {
@@ -911,6 +913,14 @@ export default class extends Controller {
     return this.scopedQuery('[data-timeline-feed-target="deleteButton"]')
   }
 
+  activeConfirmForm() {
+    return this.scopedQuery('[data-timeline-feed-target="confirmForm"]')
+  }
+
+  activeConfirmButton() {
+    return this.scopedQuery('[data-timeline-feed-target="confirmButton"]')
+  }
+
   scopedQuery(selector) {
     const scope = this.activeDayElement
     if (!scope) return null
@@ -943,6 +953,7 @@ export default class extends Controller {
           : translate("visits.merge")
     }
     for (const [getter, key] of [
+      [this.activeConfirmButton.bind(this), "common.confirm"],
       [this.activeDeleteButton.bind(this), "common.delete"],
     ]) {
       const btn = getter()
@@ -963,6 +974,14 @@ export default class extends Controller {
       formGetter: this.activeSelectionForm.bind(this),
       buttonGetter: this.activeMergeButton.bind(this),
       minSelected: 2,
+    })
+  }
+
+  submitBulkConfirm(event) {
+    this.submitBulkAction(event, {
+      formGetter: this.activeConfirmForm.bind(this),
+      buttonGetter: this.activeConfirmButton.bind(this),
+      minSelected: 1,
     })
   }
 

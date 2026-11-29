@@ -465,6 +465,19 @@
   color: white;
 }
 
+/* Restored from the pre-1.14 fork calendar: amber mark on days that still
+   have a suggested visit. */
+.suggestion-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  outline: 1px solid white;
+}
+
 /* The day fills its column so the footer can anchor to the bottom (via
    `margin-top: auto` on the footer) and the empty space below short days
    gets reclaimed for at-a-glance rollup + quick day nav. */
@@ -644,7 +657,26 @@
 .visit-editor__foot {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
   margin-top: 8px;
+}
+
+.visit-editor__confirm-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.visit-editor__confirm {
+  background: #f59e0b;
+  border: 1px solid #f59e0b;
+  color: #fff;
+}
+
+.visit-editor__confirm:hover,
+.visit-editor__confirm:focus-visible {
+  background: #d97706;
+  color: #fff;
 }
 
 /* Icon-only: the row already says what it is, and the label was the widest
@@ -667,6 +699,19 @@
 .visit-edit-btn[aria-expanded="true"] {
   border-color: oklch(var(--in));
   color: oklch(var(--in));
+}
+
+/* Smaller than the calendar .suggestion-dot (6px). Sits on the name line. */
+.visit-name-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-left: 0.3rem;
+  border-radius: 9999px;
+  background: #f59e0b;
+  outline: 1px solid white;
+  vertical-align: 0.15em;
+  flex-shrink: 0;
 }
 
 /* Search panel spans the full row so the input + results have room. */
@@ -1041,6 +1086,18 @@
   background: oklch(var(--p));
   border: 1px solid oklch(var(--p));
   color: oklch(var(--pc));
+}
+
+.selection-bar__confirm {
+  background: #f59e0b;
+  border: 1px solid #f59e0b;
+  color: #111827;
+}
+
+.selection-bar__confirm:hover:not(:disabled),
+.selection-bar__confirm:focus-visible:not(:disabled) {
+  background: #d97706;
+  color: #fff;
 }
 
 .selection-bar__delete {

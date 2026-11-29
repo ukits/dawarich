@@ -228,6 +228,13 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 - `.visit-status-dot`은 행 위·아래 같은 여백의 세로 막대 (`--tl-dot-y`·`--tl-dot-bottom` 각 0.45rem, `.visit-row` padding-top 0.42rem)
 - place id는 `#id`만. 막대·종료 시각 줄은 PR #3 (`4a6c91962`), `#id`·`- `·여백은 이 커밋이 최종
 
+### F23 — Timeline에서 추천 Visit 확정 (2026-11-29)
+
+- suggested 이름 뒤에 주황 점(4px, `#f59e0b`). confirmed에는 점이 없다. 행 호버 확정 버튼은 없다
+- 수정 레이어에서 Delete 왼쪽 Confirmed가 그 Visit을 confirmed로 바꾼다
+- 달력 `.suggestion-dot`은 1.14 이전 포크와 같이 날짜 칸 우측 상단
+- Select 일괄 확정은 선택된 Visit을 모두 confirmed로 바꾼다
+
 ### 남은 일
 
 - superseded 항목 수동 UI 검증
@@ -252,4 +259,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-11-28 (사이클 1.14.0→1.22.0 open, F15 추가 수정, F18 범위 재계산, F22)*
+*마지막 갱신: 2026-11-29 (F23 Timeline 추천 Visit 확정)*

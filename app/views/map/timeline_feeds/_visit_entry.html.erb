@@ -5,8 +5,8 @@
     about the clock at the place. %>
 <% local_time = timeline_local_time(entry, times[:start_at]) unless all_day || entry[:continuation_of_date] %>
 <%# A visit renders the same regardless of detection status — showing it is
-    asserting it. The only affordance is Edit: rename, re-attach a place,
-    or delete. data-status stays for API/JS compatibility. %>
+    asserting it. A suggested name keeps an amber dot; Edit confirms, renames,
+    re-attaches a place, or deletes. data-status stays for API/JS compatibility. %>
 <li class="visit-row<%= ' visit-row--all-day' if all_day %><%= ' visit-row--subdued' if visit_entry_subdued?(entry) %><%= ' visit-row--lowconf' if visit_entry_low_confidence?(entry) %>"
     id="visit_entry_<%= entry[:visit_id] %>"
     data-visit-id="<%= entry[:visit_id] %>"
@@ -56,7 +56,12 @@
 
   <div class="visit-row__content">
     <div class="visit-row__title">
-      <span data-testid="visit-name-<%= entry[:visit_id] %>"><%= name_parts[:primary] %></span>
+      <span data-testid="visit-name-<%= entry[:visit_id] %>">
+        <%= name_parts[:primary] %>
+        <% if visit_entry_status(entry) == 'suggested' %>
+          <span class="visit-name-dot" data-testid="visit-suggested-dot" role="img" aria-label="<%= t('statuses.suggested') %>"></span>
+        <% end %>
+      </span>
     </div>
     <div class="visit-row__meta">
       <% if name_parts[:secondary] %>
@@ -113,6 +118,17 @@
     <% end %>
 
     <div class="visit-editor__foot">
+      <% if visit_entry_status(entry) == 'suggested' %>
+        <%= button_to t('statuses.confirmed'), visit_path(entry[:visit_id]),
+                      method: :patch,
+                      params: {
+                        visit: { status: 'confirmed' },
+                        date: (times[:start_at].to_date.to_s if entry[:continuation_of_date])
+                      }.compact,
+                      class: 'btn btn-xs visit-editor__confirm',
+                      form_class: 'visit-editor__confirm-form',
+                      data: { testid: 'visit-confirm' } %>
+      <% end %>
       <%= button_to t('.delete'), visit_path(entry[:visit_id]),
                     method: :delete,
                     params: entry[:continuation_of_date] ? { date: times[:start_at].to_date } : {},

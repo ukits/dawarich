@@ -89,12 +89,18 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
                  duration: 3600)
         end
 
-        it 'renders it as a plain visit row with an edit control, no confirm' do
+        it 'marks the name and confirms from the editor, left of delete' do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('data-testid="visit-edit"')
-          expect(response.body).not_to include('data-testid="visit-confirm"')
+          row = Nokogiri::HTML(response.body).at_css("#visit_entry_#{bare_suggested.id}")
+          expect(row.at_css('.visit-row__title [data-testid="visit-suggested-dot"]')).to be_present
+          expect(row.at_css('.visit-row__actions [data-testid="visit-confirm"]')).to be_nil
+          foot = row.at_css('.visit-editor__foot')
+          expect(foot.css('[data-testid]').map { |node| node['data-testid'] }).to eq(%w[visit-confirm visit-delete])
+          expect(foot.at_css('[data-testid="visit-confirm"]').text).to include('Confirmed')
+          expect(foot.at_css('input[name="visit[status]"]')['value']).to eq('confirmed')
+          expect(foot.at_css('form.visit-editor__confirm-form')['action']).to eq(visit_path(bare_suggested))
         end
       end
 
@@ -111,13 +117,44 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
                  duration: 3600)
         end
 
-        it 'renders identically to a confirmed visit — edit control, no review card' do
+        it 'marks the name and keeps confirm in the editor, with no review card' do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('data-testid="visit-edit"')
-          expect(response.body).not_to include('data-testid="visit-confirm"')
+          row = Nokogiri::HTML(response.body).at_css("#visit_entry_#{placed_suggested.id}")
+          expect(row.at_css('.visit-row__title [data-testid="visit-suggested-dot"]')).to be_present
+          expect(row.at_css('.visit-editor__foot [data-testid="visit-confirm"]')).to be_present
           expect(response.body).not_to include('suggested-picker')
+        end
+
+        it 'offers bulk confirm for the selected visits' do
+          get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
+
+          bar = Nokogiri::HTML(response.body).at_css('[data-testid="visit-bulk-confirm"]')
+          form = bar.ancestors('form').first
+          expect(form['action']).to eq(bulk_update_visits_path)
+          expect(form.at_css('input[name="status"]')['value']).to eq('confirmed')
+        end
+      end
+
+      context 'with a confirmed visit' do
+        let!(:confirmed_visit) do
+          create(:visit,
+                 user: user,
+                 name: 'Already kept',
+                 status: :confirmed,
+                 started_at: day + 14.hours,
+                 ended_at: day + 15.hours,
+                 duration: 3600)
+        end
+
+        it 'keeps edit and shows neither the name dot nor confirm' do
+          get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
+
+          row = Nokogiri::HTML(response.body).at_css("#visit_entry_#{confirmed_visit.id}")
+          expect(row.at_css('[data-testid="visit-edit"]')).to be_present
+          expect(row.at_css('[data-testid="visit-suggested-dot"]')).to be_nil
+          expect(row.at_css('[data-testid="visit-confirm"]')).to be_nil
         end
       end
 
@@ -192,6 +229,23 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
 
         expect(response.body).to include('month=2026-03')
         expect(response.body).to include('month=2026-05')
+      end
+
+      it 'marks only days that still have a suggested visit' do
+        create(:visit, user: user, status: :suggested,
+                       started_at: Time.zone.parse('2026-04-10 09:00'),
+                       ended_at: Time.zone.parse('2026-04-10 10:00'),
+                       duration: 60)
+        create(:visit, user: user, status: :confirmed,
+                       started_at: Time.zone.parse('2026-04-11 09:00'),
+                       ended_at: Time.zone.parse('2026-04-11 10:00'),
+                       duration: 60)
+
+        get calendar_map_timeline_feeds_path(month: '2026-04')
+
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css('[data-day="2026-04-10"] .suggestion-dot')).to be_present
+        expect(doc.at_css('[data-day="2026-04-11"] .suggestion-dot')).to be_nil
       end
     end
   end

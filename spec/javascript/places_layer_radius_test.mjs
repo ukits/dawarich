@@ -130,13 +130,13 @@ test("the saved place radius is the center marker size", () => {
   const layer = new context.PlacesLayer(map, { placeRadius: 4 })
 
   assert.equal(layer.getLayerConfigs()[2].paint["circle-radius"], 4)
-  assert.equal(layer.labels.offset[1], 2)
+  assert.equal(layer.labels.offset[1], 5)
 
   layer.setPlaceRadius(9)
-  assert.equal(layer.labels.offset[1], 12)
+  assert.equal(layer.labels.offset[1], 12.5)
   layer.setPlaceRadius(99)
   assert.equal(layer.placeRadius, 12)
-  assert.equal(layer.labels.offset[1], 18)
+  assert.equal(layer.labels.offset[1], 17)
   assert.deepEqual(paints, [
     ["places", "circle-radius", 9],
     ["places", "circle-radius", 12],

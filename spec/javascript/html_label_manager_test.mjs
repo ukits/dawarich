@@ -145,15 +145,15 @@ test("place radius sizes the visit circle and moves its name toward or away from
   visits.add({ features: [feature(1)] })
 
   assert.equal(layers.get("visits").paint["circle-radius"], 10)
-  assert.deepEqual(visits.labels.offset, [0, 12])
-  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 12])
+  assert.deepEqual(visits.labels.offset, [0, 13])
+  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 13])
 
   visits.setPlaceRadius(9)
   assert.equal(visits.placeRadius, 9)
-  assert.deepEqual(visits.labels.offset, [0, 10])
-  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 10])
+  assert.deepEqual(visits.labels.offset, [0, 11.5])
+  assert.deepEqual(visits.labels.markers.get(1).offset, [0, 11.5])
   visits.setPlaceRadius(11)
-  assert.deepEqual(visits.labels.offset, [0, 14])
+  assert.deepEqual(visits.labels.offset, [0, 14.5])
   assert.deepEqual(paints, [
     ["visits", "circle-radius", 9],
     ["visits", "circle-radius", 11],

@@ -226,7 +226,7 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 - 지도 설정의 Point Size 바로 아래 Place / Visit Size. 키는 `place_radius` (2–12px, 기본 10)
 - 그 값이 Place 중심 원과 Visit 원의 `circle-radius`를 같이 바꾼다
-- 원 아래 명칭은 반지름 1px 감소마다 원에 1px 다가가고, 1px 증가마다 1px 멀어진다
+- 원 아래 명칭은 반지름 1px 감소마다 원에 0.5px 다가가고, 1px 증가마다 0.5px 멀어진다
 
 ### F22 — Timeline 의 Visit 종료시간 표시
 

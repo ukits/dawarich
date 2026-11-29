@@ -63,7 +63,7 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | ID | 제목 | 의도 | 상태 | 주요 경로 (힌트) | 원본 / 이식 |
 |----|------|------|------|------------------|-------------|
 | F02 | Point 크기 설정 | 지도 포인트 반경을 설정으로 조절 | `고쳐 반영` | `maps_maplibre` MVT / settings | `07b4fbd` / `849bd45` → 1.22: 0457290c9 |
-| F24 | Place / Visit 마커 크기 | 설정 이름은 Place / Visit Size. `place_radius`(2–12px, 기본 10)가 Place 원과 Visit 원을 같이 조절한다. 원 아래 명칭은 반지름 1px 감소마다 원에 1px 다가가고, 1px 증가마다 1px 멀어진다 | `유지 중` | settings panel, `PlacesLayer`, `VisitsLayer` | — / — |
+| F24 | Place / Visit 마커 크기 | 설정 이름은 Place / Visit Size. `place_radius`(2–12px, 기본 10)가 Place 원과 Visit 원을 같이 조절한다. 원 아래 명칭은 반지름 1px 감소마다 원에 0.5px 다가가고, 1px 증가마다 0.5px 멀어진다 | `유지 중` | settings panel, `PlacesLayer`, `VisitsLayer` | — / — |
 | F03 | Timeline 1열 레이아웃 | ≥1024px에서도 Timeline 1열 | `고쳐 반영` | timeline CSS / panel | `7fe3789` / `358c003` → 1.22: 0d8e7887b |
 | F04 | Timeline 달력 padding | 달력 여백 | `고쳐 반영` | timeline calendar styles | `b2fedf0` / (F03 묶음) → 1.22: 0d8e7887b |
 | F05 | 시간 표시 `YYYY-MM-DD hh:mm:ss` | 일시 포맷 통일 | `업스트림에 맡김` @1.18.0 | Settings date/time prefs | `38443a4`… / — (검증) |

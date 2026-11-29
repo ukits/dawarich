@@ -15,11 +15,11 @@ export function clampPlaceRadius(value) {
   return Math.min(MAX_PLACE_RADIUS, Math.max(MIN_PLACE_RADIUS, parsed))
 }
 
-// The gap between the circle edge and the name changes 1px per 1px of radius,
-// so the label offset from the center moves 2px: the edge already moved 1px.
+// The gap between the circle edge and the name changes 0.5px per 1px of radius,
+// so the label offset from the center moves 1.5px: the edge already moved 1px.
 function labelOffset(radius, baselineRadius, baselineOffset) {
   const clamped = clampPlaceRadius(radius)
-  return [0, baselineOffset + 2 * (clamped - baselineRadius)]
+  return [0, baselineOffset + 1.5 * (clamped - baselineRadius)]
 }
 
 export function placeLabelOffset(radius) {

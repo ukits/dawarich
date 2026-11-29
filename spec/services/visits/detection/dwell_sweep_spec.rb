@@ -25,60 +25,47 @@ RSpec.describe Visits::Detection::DwellSweep do
     described_class.new(policy).call(points)
   end
 
-  it 'groups a tight stationary cluster into one fragment with a mean center' do
-    points = 6.times.map { |i| pt(i + 1, at: base_ts + (i * 60), dnorth: (i % 2) * 10.0) }
+  it 'groups a stay longer than the minimum into one sealed fragment' do
+    points = 7.times.map { |i| pt(i + 1, at: base_ts + (i * 60), dnorth: (i % 2) * 10.0) }
 
     fragments = sweep(points)
 
     expect(fragments.size).to eq(1)
     fragment = fragments.first
-    expect(fragment[:point_ids]).to eq((1..6).to_a)
+    expect(fragment[:point_ids]).to eq((1..7).to_a)
     expect(fragment[:start_ts]).to eq(base_ts)
-    expect(fragment[:end_ts]).to eq(base_ts + 300)
+    expect(fragment[:end_ts]).to eq(base_ts + 360)
+    expect(fragment[:sealed]).to be(true)
     expect(fragment[:center_lat]).to be_within(0.0002).of(lat0)
   end
 
-  it 'emits fragments BELOW min dwell and min points — filtering is not its job' do
+  it 'does not emit a visit at or under the minimum dwell' do
     points = [pt(1, at: base_ts), pt(2, at: base_ts + 60)]
 
-    fragments = sweep(points)
-
-    expect(fragments.size).to eq(1)
-    expect(fragments.first[:point_ids]).to eq([1, 2])
-    expect(fragments.first[:end_ts] - fragments.first[:start_ts]).to be < policy.min_dwell_s
+    expect(sweep(points)).to eq([])
   end
 
-  it 'splits when the silence exceeds the sweep gap, even at the same spot' do
+  it 'keeps a same-place reception gap inside one visit' do
     early = 3.times.map { |i| pt(i + 1, at: base_ts + (i * 60)) }
     late  = 3.times.map { |i| pt(i + 4, at: base_ts + policy.sweep_gap_s + 300 + (i * 60)) }
 
     fragments = sweep(early + late)
 
-    expect(fragments.size).to eq(2)
-    expect(fragments.first[:point_ids]).to eq([1, 2, 3])
-    expect(fragments.last[:point_ids]).to eq([4, 5, 6])
+    expect(fragments.size).to eq(1)
+    expect(fragments.first[:point_ids]).to eq((1..6).to_a)
   end
 
-  it 'splits when a point leaves the stay radius' do
+  it 'does not make a visit from a short stop followed by a point outside R' do
     stay = 4.times.map { |i| pt(i + 1, at: base_ts + (i * 60)) }
     away = pt(5, at: base_ts + 240, deast: 400.0)
 
-    fragments = sweep(stay + [away])
-
-    expect(fragments.size).to eq(2)
-    expect(fragments.first[:point_ids]).to eq([1, 2, 3, 4])
-    expect(fragments.last[:point_ids]).to eq([5])
+    expect(sweep(stay + [away])).to eq([])
   end
 
-  it 'caps drift from the first member so a slow drag cannot blob' do
-    # Each step 60 m east: always within 100 m of the running mean, but the
-    # fourth point crosses 150 m (1.5 × radius) from the first member.
+  it 'treats a steady 1 m/s departure as travel, not a visit' do
     points = 5.times.map { |i| pt(i + 1, at: base_ts + (i * 60), deast: i * 60.0) }
 
-    fragments = sweep(points)
-
-    expect(fragments.size).to be > 1
-    expect(fragments.first[:point_ids].size).to be < 5
+    expect(sweep(points)).to eq([])
   end
 
   it 'produces only sub-dwell fragments for a stop-and-go city drive' do

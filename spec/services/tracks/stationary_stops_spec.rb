@@ -17,10 +17,12 @@ RSpec.describe Tracks::StationaryStops do
       expect(described_class.radius_for(user)).to eq(300)
     end
 
-    it 'never goes below the default radius' do
+    it 'uses a visit radius below the old floor, and a place radius over the user value' do
       user = create(:user, settings: { 'visit_radius_meters' => 30 })
+      place = build(:place, user: user, visit_radius: 40)
 
-      expect(described_class.radius_for(user)).to eq(100)
+      expect(described_class.radius_for(user)).to eq(30)
+      expect(described_class.radius_for(user, place: place)).to eq(40)
     end
   end
 

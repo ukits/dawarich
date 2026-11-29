@@ -12,9 +12,9 @@
 # Distances use a bounding box of the window in equirectangular meters, which keeps the
 # check linear in the number of samples however densely a device reports.
 #
-# The radius is the user's visit radius, so a stop for tracks and a stay for visits
-# tolerate the same position noise. A visit radius below the default never makes
-# stops stricter: precise visits must not bring back day-long tracks.
+# The radius and the stop boundary come from Locations::DwellBoundary, the same
+# decision Visits::Detection::DwellSweep uses. A place visit_radius wins; otherwise
+# the user's visit_radius_meters is R for both.
 #
 # Used by:
 # - Tracks::Segmentation for bulk track generation
@@ -25,8 +25,8 @@ class Tracks::StationaryStops
   MIN_VISIT_STOP_SECONDS = 5 * 60
   METERS_PER_DEGREE = 111_320
 
-  def self.radius_for(user)
-    [user.safe_settings.visit_radius_meters, DEFAULT_RADIUS_METERS].max
+  def self.radius_for(user, place: nil)
+    Locations::DwellBoundary.radius_for(user: user, place: place)
   end
 
   # A stop long enough to be a visit ends a track even when it is shorter than the route gap.
@@ -37,9 +37,26 @@ class Tracks::StationaryStops
     [route_gap_seconds, [route_gap_seconds, visit_seconds].min].uniq
   end
 
-  # samples: [[timestamp, lon, lat], ...] ordered by timestamp; lon and lat may be nil.
-  def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
-    Array(threshold_seconds).map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
+  # samples: [[timestamp, lon, lat, accuracy], ...] ordered by timestamp. Accuracy may be omitted.
+  # Indexes in the returned set are visit points: they are the track breaks.
+  def self.break_indexes(samples, threshold_seconds = MIN_VISIT_STOP_SECONDS, radius_meters = DEFAULT_RADIUS_METERS,
+                         min_dwell_seconds: nil, places: nil, timezone: nil, locked_visits: nil)
+    Locations::DwellBoundary.partition(
+      samples,
+      radius_meters: radius_meters,
+      min_dwell_seconds: min_dwell_seconds || min_dwell_from(threshold_seconds),
+      places: places,
+      timezone: timezone,
+      locked_visits: locked_visits
+    ).visit_indexes.to_set
+  end
+
+  def self.min_dwell_from(threshold_seconds)
+    values = Array(threshold_seconds).map(&:to_i)
+    return MIN_VISIT_STOP_SECONDS if values.empty?
+    return MIN_VISIT_STOP_SECONDS if values.one? && values.first > MIN_VISIT_STOP_SECONDS
+
+    [values.min, MIN_VISIT_STOP_SECONDS].max
   end
 
   # Context a caller must load before the first sample it segments.

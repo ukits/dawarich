@@ -54,6 +54,7 @@ module Tracks::Segmentation
   def split_points_into_segments(points)
     return [] if points.empty?
 
+    remember_manual_bounds(points)
     segments = []
     current_segment = []
     stationary_breaks = long_stationary_breaks(points)
@@ -61,51 +62,144 @@ module Tracks::Segmentation
     points.each_with_index do |point, index|
       # Visit-owned points never join a track. Finalize the approach segment and
       # drop the visit point so a fresh track starts on the first free point after.
-      if point_in_visit?(point)
-        segments << current_segment if current_segment.size >= 2
+      if track_excluded?(point) || stationary_breaks.include?(index)
+        keep_segment(segments, current_segment)
         current_segment = []
         next
       end
 
       if current_segment.empty?
         current_segment = [point]
-      elsif stationary_breaks.include?(index) || should_start_new_segment?(point, current_segment.last)
-        # Finalize current segment if it has enough points
-        segments << current_segment if current_segment.size >= 2
+      elsif should_start_new_segment?(point, current_segment.last)
+        keep_segment(segments, current_segment)
         current_segment = [point]
       else
         current_segment << point
       end
     end
 
-    # Don't forget the last segment
-    segments << current_segment if current_segment.size >= 2
-
+    keep_segment(segments, current_segment)
+    attach_orphan_track_points(points, segments, stationary_breaks)
     segments
   end
 
-  def point_in_visit?(point)
-    visit_id =
-      if point.respond_to?(:visit_id)
-        point.visit_id
-      elsif point.is_a?(Hash)
-        point[:visit_id] || point['visit_id']
-      end
+  def keep_segment(segments, segment)
+    return if segment.blank?
+    return if segment.size < 2 && !manual_gap_segment?(segment)
 
-    visit_id.present?
+    segments << segment
+  end
+
+  def manual_gap_segment?(segment)
+    segment.one? && manual_gap?(segment.first.timestamp)
+  end
+
+  # A single free fix cannot be its own linestring. Hang it on the nearest
+  # track so it is not left out of both a visit and a track.
+  def attach_orphan_track_points(points, segments, stationary_breaks)
+    return if segments.empty?
+
+    assigned = segments.flatten
+    points.each_with_index do |point, index|
+      next if track_excluded?(point) || stationary_breaks.include?(index) || assigned.include?(point)
+
+      target = segments.min_by { |segment| (segment.first.timestamp - point.timestamp).abs }
+      point.timestamp < target.first.timestamp ? target.unshift(point) : target.push(point)
+    end
+  end
+
+  # A manual window owns every point inside it, including one the detector
+  # would have left on the track. A point outside that window stays on the
+  # track even when an older visit_id still points at the visit.
+  def track_excluded?(point)
+    return true if manual_window?(point)
+    return false if stale_manual_point?(point)
+
+    point_in_visit?(point)
+  end
+
+  def manual_window?(point)
+    timestamp = point.timestamp.to_i
+    manual_locks.any? { |lock| timestamp.between?(lock[:start_ts], lock[:end_ts]) }
+  end
+
+  def stale_manual_point?(point)
+    return false if manual_locks.empty? || !point_in_visit?(point)
+
+    !manual_window?(point) && manual_locks.any? { |lock| lock[:id] && lock[:id] == point_visit_id(point) }
+  end
+
+  def point_visit_id(point)
+    if point.respond_to?(:visit_id)
+      point.visit_id
+    elsif point.is_a?(Hash)
+      point[:visit_id] || point['visit_id']
+    end
+  end
+
+  def manual_gap?(timestamp)
+    stamp = timestamp.to_i
+    manual_gaps.any? { |from, to| stamp > from && stamp < to }
+  end
+
+  def same_manual_gap?(earlier, later)
+    manual_gaps.any? do |from, to|
+      earlier.timestamp.to_i > from && earlier.timestamp.to_i < to &&
+        later.timestamp.to_i > from && later.timestamp.to_i < to
+    end
+  end
+
+  def remember_manual_bounds(points)
+    @manual_locks = manual_user ? Visits::ManualBoundary.locks_for(manual_user, points) : []
+    @manual_gaps = Visits::ManualBoundary.gaps_from(manual_locks)
+  end
+
+  def manual_user
+    return unless respond_to?(:user, true)
+
+    user
+  end
+
+  def manual_locks
+    @manual_locks || []
+  end
+
+  def manual_gaps
+    @manual_gaps || []
+  end
+
+  def point_in_visit?(point)
+    point_visit_id(point).present?
   end
 
   # Alias for backwards compatibility with TimeChunkProcessorJob
   alias split_points_into_segments_geocoder split_points_into_segments
 
   def long_stationary_breaks(points)
-    samples = points.map { |point| [point.timestamp, point.lonlat&.x, point.lonlat&.y] }
+    samples = points.map do |point|
+      next [point.timestamp, nil, nil, nil] if track_excluded?(point)
 
-    Tracks::StationaryStops.break_indexes(samples, stop_thresholds, stationary_radius_meters)
+      [point.timestamp, point.lonlat&.x, point.lonlat&.y, point.try(:accuracy)]
+    end
+
+    Tracks::StationaryStops.break_indexes(samples, stop_thresholds, stationary_radius_meters, **dwell_boundary_options)
+  end
+
+  def dwell_boundary_options
+    return {} unless manual_user
+
+    options = {
+      places: Locations::DwellBoundary.places_for(manual_user),
+      timezone: manual_user.timezone,
+      min_dwell_seconds: Locations::DwellBoundary.min_dwell_seconds_for(manual_user)
+    }
+    options[:locked_visits] = manual_locks if manual_locks.present?
+    options
   end
 
   def should_start_new_segment?(current_point, previous_point)
     return false if previous_point.nil?
+    return false if same_manual_gap?(previous_point, current_point)
 
     time_gap_exceeded?(current_point.timestamp, previous_point.timestamp) ||
       day_boundary&.crosses?(previous_point.timestamp, current_point.timestamp)

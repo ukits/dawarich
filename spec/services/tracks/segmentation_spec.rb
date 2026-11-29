@@ -63,17 +63,17 @@ lonlat: 'POINT(1.1 1.1)')
 
       segments = segmenter.send(:split_points_into_segments_geocoder, points)
 
-      expect(segments).to eq([points.first(3), points.last(3)])
+      expect(segments).to eq([points.first(2), points.last(2)])
     end
 
-    it 'keeps a stationary stop at the time threshold within the journey' do
+    it 'takes a stop longer than five minutes out of the journey' do
       points = (0..16).map do |index|
         step = index <= 2 ? index : [2, index - 12].max
         build(:point, timestamp: base_time + index * 5.minutes.to_i,
                       lonlat: "POINT(#{-140.0 + step * 0.002} -40.0)")
       end
 
-      expect(segmenter.send(:split_points_into_segments_geocoder, points)).to eq([points])
+      expect(segmenter.send(:split_points_into_segments_geocoder, points)).to eq([points.first(2), points.last(2)])
     end
 
     it 'keeps a densely sampled journey whose steps are each shorter than the stationary radius' do
@@ -101,18 +101,17 @@ lonlat: 'POINT(1.1 1.1)')
 
       expect(segments.size).to eq(2)
       expect(segments.first).to eq(approach.first(segments.first.size))
-      expect(segments.first.size).to be >= approach.size - 1
-      expect(segments.last).to eq([stop.last] + departure)
+      expect(segments.last).to eq(departure)
     end
 
-    it 'does not treat a recording gap at one place as a stop' do
+    it 'keeps a recording gap at one place in the visit and tracks only the departure' do
       before_gap = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)')
       morning = (0..14).map do |index|
         build(:point, timestamp: base_time + 8.hours.to_i + index * 5.minutes.to_i,
                       lonlat: "POINT(#{-140.0 + [index - 12, 0].max * 0.002} -40.0)")
       end
 
-      expect(segmenter.send(:split_points_into_segments_geocoder, [before_gap] + morning)).to eq([morning])
+      expect(segmenter.send(:split_points_into_segments_geocoder, [before_gap] + morning)).to eq([morning.last(2)])
     end
 
     it 'keeps a slow crawl that leaves the stationary radius within the journey' do

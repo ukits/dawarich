@@ -195,6 +195,7 @@ class Visit < ApplicationRecord
     elsif track_relevant_visit? && track_relevant_change?
       return if previously_new_record? && detection_version.present?
 
+      Visits::ManualBoundary.realign_visit!(self) if confirmed? && deleted_at.nil?
       Tracks::RebuildAroundVisit.enqueue(self)
     end
   end

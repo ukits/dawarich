@@ -13,6 +13,8 @@ module Visits
       end
 
       def call(fragments)
+        return fragments if fragments.all? { |fragment| fragment[:sealed] }
+
         merged = []
 
         fragments.each do |fragment|

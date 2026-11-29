@@ -17,6 +17,8 @@ module Visits
       end
 
       def call(fragments, segments)
+        return fragments if fragments.all? { |fragment| fragment[:sealed] }
+
         moving = segments.select { |s| moving?(s) && confident?(s) }
         stationary = segments.select { |s| s.mode == 'stationary' }
 

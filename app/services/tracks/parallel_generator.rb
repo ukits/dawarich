@@ -23,7 +23,12 @@ class Tracks::ParallelGenerator
   end
 
   def call
-    Tracks::PerUserLock.with_user_lock(user.id) { clean_existing_tracks } if mode.in?(%i[bulk daily]) && !untracked_only
+    if mode.in?(%i[bulk daily]) && !untracked_only
+      Tracks::PerUserLock.with_user_lock(user.id) do
+        Visits::ManualBoundary.realign_range!(user, start_at: start_at, end_at: end_at)
+        clean_existing_tracks
+      end
+    end
 
     time_chunks = generate_time_chunks
     return 0 if time_chunks.empty?

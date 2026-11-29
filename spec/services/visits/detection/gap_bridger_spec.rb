@@ -151,7 +151,11 @@ RSpec.describe Visits::Detection::GapBridger do
 
     result = bridge(sweep)
 
-    expected = scenario[:expected][:untracked].first
-    expect(seams(result)).to include([expected[:start_ts], expected[:end_ts]])
+    expected_stay = scenario[:expected][:stays].first
+    untracked = scenario[:expected][:untracked].first
+    expect(result.size).to eq(1)
+    expect(result.first[:start_ts]).to be_within(120).of(expected_stay[:start_ts])
+    expect(result.first[:end_ts]).to eq(untracked[:start_ts])
+    expect(result.first[:end_ts]).to be < untracked[:end_ts]
   end
 end

@@ -235,16 +235,21 @@ class Track < ApplicationRecord
   def self.stationary_break_point_ids(user_id, start_timestamp, end_timestamp, threshold_seconds,
                                       radius_meters = nil)
     history_start = start_timestamp - Tracks::StationaryStops.history_seconds(threshold_seconds)
-    radius_meters ||= Tracks::StationaryStops.radius_for(User.find(user_id))
-
+    user = User.find(user_id)
+    radius_meters ||= Tracks::StationaryStops.radius_for(user)
     Point.not_anomaly
          .where(user_id: user_id, timestamp: history_start..end_timestamp)
          .order(:tracker_id, :timestamp)
-         .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'))
+         .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'),
+                :accuracy)
          .chunk_while { |previous, row| previous[0] == row[0] }
          .flat_map do |rows|
-           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..] }, threshold_seconds, radius_meters)
-                                  .map { |index| rows[index][1] }
+           Tracks::StationaryStops.break_indexes(
+             rows.map { |row| row[2..] }, threshold_seconds, radius_meters,
+             places: Locations::DwellBoundary.places_for(user),
+             timezone: user.timezone,
+             min_dwell_seconds: Locations::DwellBoundary.min_dwell_seconds_for(user)
+           ).map { |index| rows[index][1] }
          end
   end
 

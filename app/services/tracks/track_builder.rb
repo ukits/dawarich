@@ -61,6 +61,8 @@ module Tracks::TrackBuilder
 
   def create_track_from_points(points, pre_calculated_distance, tracker_id: nil,
                                skip_segment_detection: false, orphan_only: false)
+    return create_single_gap_track(points.first) if points.one? && gap_point?(points.first)
+
     if orphan_only
       return create_track_from_orphan_points(points, tracker_id: tracker_id,
                                             skip_segment_detection: skip_segment_detection)
@@ -70,6 +72,7 @@ module Tracks::TrackBuilder
       points = points.reject(&:stationary_presence?)
       pre_calculated_distance = Point.calculate_distance_for_array_geocoder(points, :m)
     end
+    return create_single_gap_track(points.first) if points.one? && gap_point?(points.first)
     return nil if points.size < 2
 
     resolved_tracker_id = tracker_id || points.first.tracker_id
@@ -183,6 +186,33 @@ module Tracks::TrackBuilder
 
   def build_path(points)
     Tracks::BuildPath.new(points).call
+  end
+
+  # One fix between two manual visits is still a track. A linestring needs two
+  # vertices, so the stored path repeats that fix.
+  def create_single_gap_track(point)
+    track = Track.new(
+      user_id: user.id,
+      tracker_id: point.tracker_id,
+      start_at: Time.zone.at(point.timestamp),
+      end_at: Time.zone.at(point.timestamp),
+      original_path: build_path([point, point]),
+      distance: 0,
+      duration: 0,
+      avg_speed: 0,
+      elevation_gain: 0,
+      elevation_loss: 0,
+      elevation_max: point.altitude,
+      elevation_min: point.altitude
+    )
+    return unless track.save
+
+    Point.where(id: point.id).update_all(track_id: track.id)
+    track
+  end
+
+  def gap_point?(point)
+    respond_to?(:manual_gap?, true) && manual_gap?(point.timestamp)
   end
 
   def calculate_duration(points)

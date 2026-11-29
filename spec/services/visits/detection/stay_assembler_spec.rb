@@ -117,17 +117,16 @@ RSpec.describe Visits::Detection::StayAssembler do
     expect(assemble(fragments, points).first[:corroborated]).to be(true)
   end
 
-  it 'resolves the re-entry scenario end to end as one café stay' do
+  it 'keeps a leave-and-return as two visits with the walk between them' do
     scenario = VisitScenarioGenerator.scenario(:reentry, start_time: Time.zone.at(base_ts))
     reconciled, points = pre_pipeline(scenario)
 
     stays = assemble(reconciled, points)
 
-    expect(stays.size).to eq(1)
-    expected = scenario[:expected][:stays].first
-    expect(stays.first[:duration_s]).to be_between(45 * 60, 60 * 60)
-    expect(stays.first[:start_ts]).to be_within(120).of(expected[:start_ts])
-    expect(stays.first[:end_ts]).to be_within(120).of(expected[:end_ts])
+    expect(stays.size).to eq(2)
+    expect(stays.first[:start_ts]).to be_within(120).of(scenario[:expected][:stays].first[:start_ts])
+    expect(stays.last[:end_ts]).to be_within(120).of(scenario[:expected][:stays].first[:end_ts])
+    expect(stays.first[:end_ts]).to be < stays.last[:start_ts]
   end
 
   it 'resolves the home-gap scenario as one bridged home stay' do

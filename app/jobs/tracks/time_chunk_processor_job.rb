@@ -53,9 +53,12 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
 
   def process_segment(segment)
     singles, runs = untracked_runs(segment).partition(&:one?)
-    if singles.any?
-      context = singles.flatten.flat_map { |index| segment[[index - 1, 0].max..(index + 1)] }.uniq
-      Tracks::OrphanPointAttacher.new(user, singles.flatten.map { |index| segment[index] }, context).call
+    gap_singles, loose = singles.partition { |indexes| manual_gap_segment?([segment[indexes.first]]) }
+    gap_singles.each { |indexes| create_track_from_points_array([segment[indexes.first]]) }
+
+    if loose.any?
+      context = loose.flatten.flat_map { |index| segment[[index - 1, 0].max..(index + 1)] }.uniq
+      Tracks::OrphanPointAttacher.new(user, loose.flatten.map { |index| segment[index] }, context).call
     end
 
     runs.count do |indexes|
@@ -109,11 +112,10 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
   end
 
   def create_track_from_points_array(points)
-    return nil if points.size < 2
+    return nil if points.size < 2 && !manual_gap_segment?(points)
 
     begin
-      # Calculate distance using Geocoder with validation
-      distance = Point.calculate_distance_for_array_geocoder(points, :km)
+      distance = points.one? ? 0 : Point.calculate_distance_for_array_geocoder(points, :km)
 
       # Additional validation for the distance result
       if !distance.finite? || distance.negative?

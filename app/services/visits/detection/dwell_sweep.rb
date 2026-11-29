@@ -8,84 +8,57 @@ module Visits
     # GapBridger may bridge across silence and StayAssembler applies the
     # dwell/point-count filters after merging.
     class DwellSweep
-      # A stay may drift with its running mean, but never further than this
-      # factor times the stay radius from its first member — a slow walker
-      # can't drag the circle into one giant blob.
-      DRIFT_CAP_FACTOR = 1.5
-
-      def initialize(policy)
+      def initialize(policy, user: nil, places: nil, timezone: nil, locked_visits: nil)
         @policy = policy
+        @user = user
+        @places = places
+        @timezone = timezone
+        @locked_visits = locked_visits
       end
 
       def call(points)
-        fragments = []
-        open = nil
-
-        points.each do |point|
-          if open.nil?
-            open = open_fragment(point)
-          elsif (point.timestamp - open[:last].timestamp) > policy.sweep_gap_s || !colocated?(open, point)
-            fragments << finish(open)
-            open = open_fragment(point)
-          else
-            add_member(open, point)
-          end
-        end
-
-        fragments << finish(open) if open
-        fragments
+        Locations::DwellBoundary.partition(
+          points,
+          radius_meters: policy.stay_radius_m,
+          min_dwell_seconds: policy.min_dwell_s,
+          places: places || (user && Locations::DwellBoundary.places_for(user)),
+          timezone: timezone || user&.timezone,
+          locked_visits: locked_visits || confirmed_visits(points),
+          user: user
+        ).visits.map { |visit| fragment(visit, points) }
       end
 
       private
 
-      attr_reader :policy
+      attr_reader :policy, :user, :places, :timezone, :locked_visits
 
-      def colocated?(open, point)
-        d = distance_meters(open[:center_lat], open[:center_lon], point.lat, point.lon)
-        d_ref = distance_meters(open[:drift_ref].lat, open[:drift_ref].lon, point.lat, point.lon)
+      def confirmed_visits(points)
+        return [] unless user && points.any?
 
-        d <= policy.stay_radius_m && d_ref <= policy.stay_radius_m * DRIFT_CAP_FACTOR
+        from = points.map(&:timestamp).min
+        to = points.map(&:timestamp).max
+        user.visits.confirmed.where('started_at <= ? AND ended_at >= ?', Time.zone.at(to), Time.zone.at(from))
+            .map { |visit| { start_ts: visit.started_at.to_i, end_ts: visit.ended_at.to_i, place_id: visit.place_id } }
       end
 
-      def open_fragment(point)
+      def fragment(visit, points)
+        members = visit.indexes.filter_map { |index| points[index] }
+        first = members.first
+        last = members.last
+
         {
-          point_ids: [point.id],
-          first: point,
-          drift_ref: point,
-          last: point,
-          sum_lat: point.lat,
-          sum_lon: point.lon,
-          count: 1,
-          center_lat: point.lat,
-          center_lon: point.lon
+          point_ids: visit.point_ids,
+          start_ts: visit.start_ts,
+          end_ts: visit.end_ts,
+          center_lat: visit.center_lat,
+          center_lon: visit.center_lon,
+          first_fix: first ? [first.lat, first.lon] : [visit.center_lat, visit.center_lon],
+          last_fix: last ? [last.lat, last.lon] : [visit.center_lat, visit.center_lon],
+          count: visit.indexes.size,
+          bridged_s: visit.bridged_s,
+          sealed: true,
+          corrections: visit.corrections
         }
-      end
-
-      def add_member(open, point)
-        open[:point_ids] << point.id
-        open[:last] = point
-        open[:sum_lat] += point.lat
-        open[:sum_lon] += point.lon
-        open[:count] += 1
-        open[:center_lat] = open[:sum_lat] / open[:count]
-        open[:center_lon] = open[:sum_lon] / open[:count]
-      end
-
-      def finish(open)
-        {
-          point_ids: open[:point_ids],
-          start_ts: open[:first].timestamp,
-          end_ts: open[:last].timestamp,
-          center_lat: open[:center_lat],
-          center_lon: open[:center_lon],
-          first_fix: [open[:first].lat, open[:first].lon],
-          last_fix: [open[:last].lat, open[:last].lon],
-          count: open[:count]
-        }
-      end
-
-      def distance_meters(lat1, lon1, lat2, lon2)
-        Geocoder::Calculations.distance_between([lat1, lon1], [lat2, lon2], units: :km) * 1000
       end
     end
   end

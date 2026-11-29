@@ -19,8 +19,12 @@ module Visits
       # the interval, and the dwell/point floors must judge what actually
       # persists.
       def call(fragments, points_by_id)
+        if fragments.all? { |fragment| fragment[:sealed] }
+          return fragments.map { |fragment| finalize(fragment, points_by_id) }
+        end
+
         chain_merge(fragments)
-          .map { |f| finalize(f, points_by_id) }
+          .map { |fragment| finalize(fragment, points_by_id) }
           .select { |stay| keep?(stay) }
       end
 

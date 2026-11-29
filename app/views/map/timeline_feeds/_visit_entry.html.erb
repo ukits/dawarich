@@ -136,13 +136,13 @@
     </div>
     <label class="visit-editor__label" for="visit-editor-name-<%= entry[:visit_id] %>"><%= t('.name') %></label>
     <%= form_with url: visit_path(entry[:visit_id]), scope: :visit, method: :patch,
+                  id: "visit-editor-name-form-#{entry[:visit_id]}",
                   class: 'visit-editor__name-form' do |f| %>
       <%= hidden_field_tag :date, times[:start_at].to_date, id: nil if entry[:continuation_of_date] %>
       <%= f.text_field :name, value: entry[:editable_name], placeholder: visit_entry_display_name(entry),
                        id: "visit-editor-name-#{entry[:visit_id]}",
-                       class: 'input input-xs input-bordered flex-1 min-w-0',
+                       class: 'input input-xs input-bordered w-full min-w-0',
                        data: { testid: 'visit-editor-name' } %>
-      <%= f.submit t('.save'), class: 'btn btn-xs btn-primary', data: { testid: 'visit-editor-save' } %>
     <% end %>
 
     <% if coords %>
@@ -150,6 +150,12 @@
     <% end %>
 
     <div class="visit-editor__foot">
+      <%= button_to t('.delete'), visit_path(entry[:visit_id]),
+                    method: :delete,
+                    params: entry[:continuation_of_date] ? { date: times[:start_at].to_date } : {},
+                    form_class: 'visit-editor__action-form',
+                    data: { testid: 'visit-delete', turbo_confirm: t('.delete_this_visit_your_location_points_stay') },
+                    class: 'btn btn-xs btn-ghost text-error' %>
       <% if visit_entry_status(entry) == 'suggested' %>
         <%= button_to t('visits.buttons.confirm'), visit_path(entry[:visit_id]),
                       method: :patch,
@@ -158,14 +164,13 @@
                         date: (times[:start_at].to_date.to_s if entry[:continuation_of_date])
                       }.compact,
                       class: 'btn btn-xs visit-editor__confirm',
-                      form_class: 'visit-editor__confirm-form',
+                      form_class: 'visit-editor__action-form',
                       data: { testid: 'visit-confirm' } %>
       <% end %>
-      <%= button_to t('.delete'), visit_path(entry[:visit_id]),
-                    method: :delete,
-                    params: entry[:continuation_of_date] ? { date: times[:start_at].to_date } : {},
-                    data: { testid: 'visit-delete', turbo_confirm: t('.delete_this_visit_your_location_points_stay') },
-                    class: 'btn btn-xs btn-ghost text-error' %>
+      <%= submit_tag t('.save'),
+                     form: "visit-editor-name-form-#{entry[:visit_id]}",
+                     class: 'btn btn-xs btn-primary',
+                     data: { testid: 'visit-editor-save' } %>
     </div>
   </div>
 </li>

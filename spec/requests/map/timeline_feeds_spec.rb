@@ -142,7 +142,7 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
                  duration: 3600)
         end
 
-        it 'marks the name and confirms from the editor, left of delete' do
+        it 'marks the name and confirms from the editor, between delete and save' do
           get map_timeline_feeds_path(start_at: day.iso8601, end_at: (day + 1.day).iso8601)
 
           expect(response).to have_http_status(:success)
@@ -150,10 +150,16 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(row.at_css('.visit-row__title [data-testid="visit-suggested-dot"]')).to be_present
           expect(row.at_css('.visit-row__actions [data-testid="visit-confirm"]')).to be_nil
           foot = row.at_css('.visit-editor__foot')
-          expect(foot.css('[data-testid]').map { |node| node['data-testid'] }).to eq(%w[visit-confirm visit-delete])
+          expect(foot.css('[data-testid]').map { |node| node['data-testid'] }).to eq(
+            %w[visit-delete visit-confirm visit-editor-save]
+          )
+          expect(row.at_css('.visit-editor__name-form [data-testid="visit-editor-save"]')).to be_nil
+          expect(foot.at_css('[data-testid="visit-editor-save"]')['form']).to eq(
+            "visit-editor-name-form-#{bare_suggested.id}"
+          )
           expect(foot.at_css('[data-testid="visit-confirm"]').text.strip).to eq('Confirm')
           expect(foot.at_css('input[name="visit[status]"]')['value']).to eq('confirmed')
-          expect(foot.at_css('form.visit-editor__confirm-form')['action']).to eq(visit_path(bare_suggested))
+          expect(foot.at_css('[data-testid="visit-confirm"]').parent['action']).to eq(visit_path(bare_suggested))
           expect(row.at_css('.visit-row__place-id').text.strip).to eq("##{bare_suggested.id}")
           bits = row.css('.visit-row__meta > :not(.visit-row__sep)').map { |node| node.text.strip }
           expect(bits).to eq(["0 pts", "##{bare_suggested.id}"])

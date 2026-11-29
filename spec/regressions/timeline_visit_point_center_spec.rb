@@ -45,6 +45,10 @@ RSpec.describe 'Timeline coordinates for visits without a place', type: :request
     expect(finish['value']).to eq('2026-09-04T13:00:00')
     expect(editor.to_html.index('visit-editor-start')).to be < editor.to_html.index('visit-editor-name')
     expect(editor.at_css('form [data-testid="visit-editor-start"]')).to be_nil
+    expect(editor.to_html.index('visit-place-search')).to be < editor.to_html.index('visit-editor__foot')
+    expect(editor.at_css('.visit-editor__foot').css('[data-testid]').map { |node| node['data-testid'] }).to eq(
+      %w[visit-delete visit-confirm visit-editor-save]
+    )
     expect(editor.text).not_to include('Attached place')
   end
 

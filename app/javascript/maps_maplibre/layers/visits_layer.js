@@ -1,5 +1,10 @@
 import { HtmlLabelManager } from "../utils/html_label_manager"
 import { getVisitMarkerColor } from "../utils/marker_theme"
+import {
+  clampPlaceRadius,
+  DEFAULT_PLACE_RADIUS,
+  visitLabelOffset,
+} from "../utils/place_size"
 import { BaseLayer } from "./base_layer"
 
 /**
@@ -18,12 +23,23 @@ export class VisitsLayer extends BaseLayer {
     this.dayRouteSourceId = `${this.sourceId}-day-route`
     this.dayRouteLayerId = `${this.id}-day-route`
     this.haloLayerId = `${this.id}-halo`
+    this.placeRadius = clampPlaceRadius(
+      options.placeRadius ?? DEFAULT_PLACE_RADIUS,
+    )
     this.labels = new HtmlLabelManager(map, {
       className: "map-html-label map-html-label--visits",
       anchor: "top",
-      offset: [0, 16],
+      offset: visitLabelOffset(this.placeRadius),
       visible: this.visible,
     })
+  }
+
+  setPlaceRadius(radius) {
+    this.placeRadius = clampPlaceRadius(radius)
+    this.labels?.setOffset(visitLabelOffset(this.placeRadius))
+    if (!this.map.getLayer?.(this.id)) return
+
+    this.map.setPaintProperty(this.id, "circle-radius", this.placeRadius)
   }
 
   getSourceConfig() {
@@ -78,7 +94,7 @@ export class VisitsLayer extends BaseLayer {
         type: "circle",
         source: this.sourceId,
         paint: {
-          "circle-radius": 12,
+          "circle-radius": this.placeRadius,
           "circle-color": getVisitMarkerColor(),
           "circle-stroke-width": 2,
           "circle-stroke-color": "#ffffff",

@@ -1042,6 +1042,8 @@ ca:
         route_opacity: Opacitat de la ruta
         point_size: Mida dels punts
         size_of_location_point_markers_on_the_map: Mida dels marcadors de punts d'ubicació al mapa
+        place_size: Mida de llocs / visites
+        size_of_place_markers_on_the_map: Mida dels marcadors de llocs i visites al mapa
         layer_colors: Colors de les capes
         reset_to_defaults: Restableix als valors per defecte
         distance_unit: Unitat de distància

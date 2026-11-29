@@ -1732,6 +1732,8 @@ fr:
         route_opacity: Opacité des itinéraires
         point_size: Taille des points
         size_of_location_point_markers_on_the_map: Taille des marqueurs de points de localisation sur la carte
+        place_size: Taille des lieux / visites
+        size_of_place_markers_on_the_map: Taille des marqueurs de lieux et de visites sur la carte
         layer_colors: Couleurs des couches
         reset_to_defaults: Rétablir les valeurs par défaut
         distance_unit: Unité de distance

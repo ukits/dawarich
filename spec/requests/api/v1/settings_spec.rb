@@ -64,6 +64,20 @@ RSpec.describe 'Api::V1::Settings', type: :request do
         expect(response.parsed_body['settings']['point_radius']).to eq(12)
       end
 
+      it 'updates place_radius' do
+        patch "/api/v1/settings?api_key=#{api_key}", params: { settings: { place_radius: 8 } }
+
+        expect(response).to have_http_status(:success)
+        expect(user.reload.safe_settings.place_radius).to eq(8)
+        expect(response.parsed_body['settings']['place_radius']).to eq(8)
+      end
+
+      it 'clamps place_radius on read' do
+        patch "/api/v1/settings?api_key=#{api_key}", params: { settings: { place_radius: 99 } }
+
+        expect(response.parsed_body['settings']['place_radius']).to eq(12)
+      end
+
       it 'updates timezone' do
         patch "/api/v1/settings?api_key=#{api_key}", params: { settings: { timezone: 'Europe/Berlin' } }
 

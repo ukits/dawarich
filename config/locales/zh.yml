@@ -1049,6 +1049,8 @@ zh:
         route_opacity: 路线不透明度
         point_size: 点大小
         size_of_location_point_markers_on_the_map: 地图上位置点标记的大小
+        place_size: 地点 / 访问大小
+        size_of_place_markers_on_the_map: 地图上地点和访问标记的大小
         layer_colors: 图层颜色
         reset_to_defaults: 重置为默认值
         distance_unit: 距离单位

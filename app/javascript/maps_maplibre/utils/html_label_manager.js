@@ -48,6 +48,13 @@ export class HtmlLabelManager {
     }
   }
 
+  setOffset(offset) {
+    this.offset = offset
+    for (const marker of this.markers.values()) {
+      marker.setOffset?.(offset)
+    }
+  }
+
   clear() {
     for (const marker of this.markers.values()) {
       marker.remove()

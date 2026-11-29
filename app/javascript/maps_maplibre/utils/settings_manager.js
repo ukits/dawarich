@@ -42,6 +42,7 @@ export const BACKEND_SETTINGS_MAP = {
   tilesFallback: "maps_maplibre_tiles_fallback",
   trackColor: "track_color",
   pointRadius: "point_radius",
+  placeRadius: "place_radius",
   enabledMapLayers: "enabled_map_layers",
   placesTagFilters: "places_tag_filters",
   fogOfWarRadius: "fog_of_war_meters",
@@ -243,6 +244,7 @@ export class SettingsManager {
               frontendKey === "fogOfWarRadius" ||
               frontendKey === "fogOfWarThreshold" ||
               frontendKey === "pointRadius" ||
+              frontendKey === "placeRadius" ||
               frontendKey === "metersBetweenRoutes" ||
               frontendKey === "minutesBetweenRoutes" ||
               frontendKey === "minMinutesSpentInCity"

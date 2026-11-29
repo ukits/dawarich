@@ -1051,6 +1051,8 @@ pl:
         route_opacity: Przezroczystość trasy
         point_size: Rozmiar punktów
         size_of_location_point_markers_on_the_map: Rozmiar znaczników punktów lokalizacji na mapie
+        place_size: Rozmiar miejsc / wizyt
+        size_of_place_markers_on_the_map: Rozmiar znaczników miejsc i wizyt na mapie
         layer_colors: Kolory warstw
         reset_to_defaults: Przywróć domyślne
         distance_unit: Jednostka odległości

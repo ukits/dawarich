@@ -346,6 +346,32 @@
 
           <div class="divider"></div>
 
+          <!-- Place / Visit Size -->
+          <div class="form-control w-full">
+            <label class="label">
+              <span class="label-text font-medium"><%= t('.place_size') %></span>
+              <span class="label-text-alt" data-maps--maplibre-target="placeRadiusValue"><%= current_user.safe_settings.place_radius %>px</span>
+            </label>
+            <input type="range"
+                   name="placeRadius"
+                   min="2"
+                   max="12"
+                   step="1"
+                   value="<%= current_user.safe_settings.place_radius %>"
+                   class="range range-sm"
+                   data-dirty-ignore
+                   data-maps--maplibre-target="placeRadiusRange"
+                   data-action="input->maps--maplibre#updatePlaceRadius" />
+            <div class="w-full flex justify-between text-xs px-2 mt-1">
+              <span>2px</span>
+              <span>10px</span>
+              <span>12px</span>
+            </div>
+            <p class="text-xs text-base-content/60 mt-1"><%= t('.size_of_place_markers_on_the_map') %></p>
+          </div>
+
+          <div class="divider"></div>
+
           <!-- Layer Colors -->
           <div class="form-control w-full space-y-1">
             <label class="label">

@@ -7,6 +7,10 @@ import {
 } from "maps_maplibre/utils/basemap_url"
 import { isGatedPlan } from "maps_maplibre/utils/layer_gate"
 import {
+  applyPlaceSize,
+  clampPlaceRadius,
+} from "maps_maplibre/utils/place_size"
+import {
   applyPointSize,
   clampPointRadius,
 } from "maps_maplibre/utils/point_size"
@@ -150,6 +154,7 @@ export class SettingsController {
 
     this.syncTrackColorPicker(this.settings.trackColor)
     this.syncPointRadius(this.settings.pointRadius)
+    this.syncPlaceRadius(this.settings.placeRadius)
 
     // Sync distance unit radio
     const distanceUnitInput = controller.element.querySelector(
@@ -864,6 +869,26 @@ export class SettingsController {
     }
     if (controller.hasPointRadiusValueTarget) {
       controller.pointRadiusValueTarget.textContent = `${value}px`
+    }
+  }
+
+  /** Place marker size applies immediately; saving is debounced while dragging. */
+  updatePlaceRadius(event) {
+    const radius = clampPlaceRadius(event.target.value)
+    this.settings.placeRadius = radius
+    this.syncPlaceRadius(radius, { updateInput: false })
+    applyPlaceSize(this.layerManager, radius)
+    this.scheduleLayerColorSave("placeRadius", radius)
+  }
+
+  syncPlaceRadius(radius, { updateInput = true } = {}) {
+    const value = clampPlaceRadius(radius)
+    const controller = this.controller
+    if (updateInput && controller.hasPlaceRadiusRangeTarget) {
+      controller.placeRadiusRangeTarget.value = value
+    }
+    if (controller.hasPlaceRadiusValueTarget) {
+      controller.placeRadiusValueTarget.textContent = `${value}px`
     }
   }
 

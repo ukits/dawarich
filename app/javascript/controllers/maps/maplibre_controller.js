@@ -67,6 +67,8 @@ export default class extends Controller {
     "enableAllPlaceTagsToggle",
     "pointRadiusRange",
     "pointRadiusValue",
+    "placeRadiusRange",
+    "placeRadiusValue",
     "fogRadiusValue",
     "fogThresholdValue",
     "minMinutesInCityValue",
@@ -1276,6 +1278,9 @@ export default class extends Controller {
   }
   updatePointRadius(event) {
     return this.settingsController.updatePointRadius(event)
+  }
+  updatePlaceRadius(event) {
+    return this.settingsController.updatePlaceRadius(event)
   }
   toggleSpeedColoredRoutes(event) {
     return this.settingsController.toggleSpeedColoredRoutes(event)

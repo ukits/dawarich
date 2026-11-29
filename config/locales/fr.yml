@@ -2050,6 +2050,8 @@ fr:
       visit_entry:
         unnamed_visit: Visite sans nom
         edit: Modifier
+        start_time: Heure de début
+        end_time: Heure de fin
         name: Nom
         save: Enregistrer
         attached_place: Lieu associé

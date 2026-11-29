@@ -1312,6 +1312,8 @@ en:
         pts: pts
         unnamed_visit: Unnamed visit
         edit: Edit
+        start_time: Start time
+        end_time: End time
         name: Name
         save: Save
         attached_place: Attached place

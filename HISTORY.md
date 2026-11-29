@@ -235,6 +235,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-11-29 — F25 Visit 수정 레이어
+
+- Attached place 라벨과 Create New Visit의 Place 라벨, 그 아래 구분선을 뺀다
+- 후보 글자·설명은 visit-row와 같다. 저장된 Place는 `Place #id · 거리m · 방문 수 visits`. 지오코딩 후보는 그 형식이 아니다
+- 이름 위에 Start time을 두고, 그 다음 줄에 End time을 둔다. 둘 다 `datetime-local` `step=1`, 값은 `YYYY-MM-DDTHH:mm:ss`. 입력한 창의 포인트만 지도에 바로 보이고, 서버 방문 시각은 바꾸지 않는다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -252,4 +260,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-11-28 (사이클 1.14.0→1.22.0 open, F15 추가 수정, F18 범위 재계산, F22)*
+*마지막 갱신: 2026-11-29 (F25 Visit 수정 레이어)*

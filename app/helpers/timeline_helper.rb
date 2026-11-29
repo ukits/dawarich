@@ -179,6 +179,10 @@ module TimelineHelper
     entry[:day_duration] || entry[:duration]
   end
 
+  def visit_editor_clock(value)
+    Time.zone.parse(value.to_s)&.strftime('%Y-%m-%dT%H:%M:%S')
+  end
+
   def visit_entry_times(entry)
     started = Time.zone.parse((entry[:day_started_at] || entry[:started_at]).to_s)
     ended = Time.zone.parse(entry[:ended_at].to_s)

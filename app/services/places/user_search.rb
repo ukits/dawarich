@@ -18,8 +18,11 @@ module Places
                .with_distance([@latitude, @longitude], :km)
                .order(:distance_in_km)
                .limit(@limit)
-      visited_ids = @user.visits.active.where(place_id: places.map(&:id)).distinct.pluck(:place_id)
-      places.map { |place| format(place).merge(has_visits: visited_ids.include?(place.id)) }
+      counts = @user.visits.active.where(place_id: places.map(&:id)).group(:place_id).count
+      places.map do |place|
+        count = counts[place.id].to_i
+        format(place).merge(has_visits: count.positive?, visits_count: count)
+      end
     end
 
     private

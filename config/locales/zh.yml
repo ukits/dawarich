@@ -1327,6 +1327,8 @@ zh:
         pts: 轨迹点
         unnamed_visit: 未命名到访记录
         edit: 编辑
+        start_time: 开始时间
+        end_time: 结束时间
         name: 名称
         save: 保存
         attached_place: 关联的地点

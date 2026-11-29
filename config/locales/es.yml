@@ -1359,6 +1359,8 @@ es:
       visit_entry:
         unnamed_visit: Visita sin nombre
         edit: Editar
+        start_time: Hora de inicio
+        end_time: Hora de fin
         name: Nombre
         save: Guardar
         attached_place: Lugar vinculado

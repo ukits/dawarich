@@ -246,6 +246,35 @@ export default class extends Controller {
       this.boundHandleEntryUnhover,
     )
 
+    // Visit edit times preview which points belong, without saving the visit.
+    this.boundVisitTimePreview = (event) => {
+      const { visitId, startUnix, endUnix } = event.detail || {}
+      if (
+        !Number.isFinite(startUnix) ||
+        !Number.isFinite(endUnix) ||
+        endUnix < startUnix
+      )
+        return
+      this._visitTimePreview = { visitId, startUnix, endUnix }
+      this._applyVisitTimePreview()
+    }
+    this.boundVisitTimePreviewClear = (event) => {
+      if (this._visitTimePreview?.visitId !== event.detail?.visitId) return
+      this._visitTimePreview = null
+      if (this._highlightedDay) this._applyDayHighlight(this._highlightedDay)
+      else this._setVisitPointOpacity(1)
+    }
+    this.cleanup.addEventListener(
+      document,
+      "visit-editor:time-preview",
+      this.boundVisitTimePreview,
+    )
+    this.cleanup.addEventListener(
+      document,
+      "visit-editor:time-preview-clear",
+      this.boundVisitTimePreviewClear,
+    )
+
     // Listen for entry click/deselect events from the timeline-feed controller
     this.boundHandleEntryClick = this.handleEntryClick.bind(this)
     this.cleanup.addEventListener(
@@ -856,8 +885,7 @@ export default class extends Controller {
       1,
       DIM,
     )
-    this._safeSetPaint("points-mvt", "circle-opacity", pointExpr)
-    this._safeSetPaint("points-mvt", "circle-stroke-opacity", pointExpr)
+    this._setVisitPointOpacity(pointExpr)
 
     // Visits: started_at is ISO 8601 string
     const visitExpr = this._dayRangeExpr(
@@ -887,8 +915,7 @@ export default class extends Controller {
     this._highlightedDay = null
     this._hideDayVisits()
     this._safeSetPaint("tracks-mvt", "line-opacity", 1)
-    this._safeSetPaint("points-mvt", "circle-opacity", 1)
-    this._safeSetPaint("points-mvt", "circle-stroke-opacity", 1)
+    this._setVisitPointOpacity(1)
     this._safeSetPaint("visits", "circle-opacity", 0.9)
     this._safeSetPaint("visits", "circle-stroke-opacity", 1)
     this.layerManager.getLayer("visits")?.setLabelOpacity(null)
@@ -917,7 +944,8 @@ export default class extends Controller {
     )
     this._safeSetPaint("tracks-mvt", "line-opacity", trackExpr)
 
-    // Points: timestamp is Unix seconds
+    // Points: timestamp is Unix seconds. An open visit-time preview owns
+    // this paint until the editor closes.
     const pointExpr = timeOverlapOpacityExpr(
       "timestamp",
       "max_timestamp",
@@ -926,8 +954,7 @@ export default class extends Controller {
       1,
       DIM,
     )
-    this._safeSetPaint("points-mvt", "circle-opacity", pointExpr)
-    this._safeSetPaint("points-mvt", "circle-stroke-opacity", pointExpr)
+    this._setVisitPointOpacity(pointExpr)
 
     // Visits:
     //   - Visit hover  → only the hovered visit stays full opacity; others are
@@ -1094,6 +1121,32 @@ export default class extends Controller {
       fullOpacity,
       dimOpacity,
     ]
+  }
+
+  // While a visit's start/end is being edited, points in that window stay
+  // visible and points that leave it disappear. Day and hover paints wait.
+  _setVisitPointOpacity(value) {
+    if (this._visitTimePreview) {
+      this._applyVisitTimePreview()
+      return
+    }
+    this._safeSetPaint("points-mvt", "circle-opacity", value)
+    this._safeSetPaint("points-mvt", "circle-stroke-opacity", value)
+  }
+
+  _applyVisitTimePreview() {
+    const { startUnix, endUnix } = this._visitTimePreview || {}
+    if (!Number.isFinite(startUnix) || !Number.isFinite(endUnix)) return
+    const expr = timeOverlapOpacityExpr(
+      "timestamp",
+      "max_timestamp",
+      startUnix,
+      endUnix,
+      1,
+      0,
+    )
+    this._safeSetPaint("points-mvt", "circle-opacity", expr)
+    this._safeSetPaint("points-mvt", "circle-stroke-opacity", expr)
   }
 
   /**

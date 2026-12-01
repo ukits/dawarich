@@ -59,6 +59,26 @@ RSpec.describe TransportationModes::Detector do
     end
   end
 
+  it 'drops inferred cycling below the user segment speed limit and keeps it above that limit' do
+    track, = create_track_with_trip([{ mode: :cycling, duration_s: 600, dt_s: 5 }], seed: 7)
+
+    user.update!(settings: (user.settings || {}).merge('cycling_correction_enabled' => true,
+                                                       'cycling_max_segment_speed_kmh' => 80))
+    kept = described_class.new(track).call.map { |segment| segment[:mode] }
+
+    user.update!(settings: (user.settings || {}).merge('cycling_correction_enabled' => false,
+                                                       'cycling_max_segment_speed_kmh' => 5))
+    disabled = described_class.new(track).call.map { |segment| segment[:mode] }
+
+    user.update!(settings: (user.settings || {}).merge('cycling_correction_enabled' => true,
+                                                       'cycling_max_segment_speed_kmh' => 5))
+    limited = described_class.new(track).call.map { |segment| segment[:mode] }
+
+    expect(kept).to include(:cycling)
+    expect(disabled).to eq(kept)
+    expect(limited).not_to include(:cycling)
+  end
+
   it 'returns a single unknown segment for degenerate tracks' do
     track = create(:track, user: user)
     segments = described_class.new(track).call

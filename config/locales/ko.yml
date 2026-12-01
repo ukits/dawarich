@@ -1131,6 +1131,13 @@ ko:
         changing_these_thresholds_will_trigger_a_recalculation_of_transportation: 이 임계값을 바꾸면 모든 트랙의 이동 수단이 다시 계산됩니다. 트랙 수에
           따라 시간이 걸릴 수 있습니다.
         detected_modes: 감지된 수단
+        cycling_misclassification_correction: 자전거 오분류 보정
+        cycling_correction_enabled: 보정 사용
+        cycling_max_segment_speed: 구간 최고 속도
+        cycling_context_max_speed: 앞뒤 최고 속도
+        cycling_context_distance: 앞뒤 거리
+        cycling_context_break_stop: 정지
+        cycling_correction_reclassify_hint: 설정을 바꾸면 재분류를 다시 실행하세요.
         disabled_modes_won_t_be_detected_existing_tracks_aren_t: 비활성화된 수단은 감지되지 않습니다. 아래에서 다시 분석하기를 누르기 전까지 기존 트랙은 영향받지 않습니다.
         expert_mode: 전문가 모드
         show_advanced_detection_thresholds: 고급 감지 임계값 표시

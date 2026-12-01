@@ -123,6 +123,12 @@ export default class extends Controller {
     "transportationDirtyMessage",
     // Transportation enabled modes allowlist
     "enabledModeCheckbox",
+    "cyclingCorrectionFieldset",
+    "cyclingCorrectionEnabled",
+    "cyclingMaxSegmentSpeed",
+    "cyclingContextMaxSpeed",
+    "cyclingContextDistance",
+    "cyclingContextBreakStop",
     // Replay
     "replayPanel",
     "replayScrubber",

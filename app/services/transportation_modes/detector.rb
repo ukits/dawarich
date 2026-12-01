@@ -11,6 +11,8 @@ module TransportationModes
   #   TransportationModes::Detector.new(track, enabled_modes: [...], preserved: [...]).call
   #   # => array of segment hashes for TrackSegments::BulkInserter
   class Detector
+    attr_reader :correction_explanation
+
     def initialize(track, enabled_modes: nil, preserved: [], fallback: true)
       @track = track
       @enabled_modes = (enabled_modes.presence || Track::TRANSPORTATION_MODES.keys).map(&:to_sym)
@@ -20,19 +22,21 @@ module TransportationModes
 
     def call
       rows = Preprocessor.call(FeatureExtractor.call(@track.id))
-      return default_unknown_segment if degenerate?(rows)
+      return remember_unchanged(default_unknown_segment) if degenerate?(rows)
 
       windows = Windower.call(rows)
-      return default_unknown_segment if windows.empty?
+      return remember_unchanged(default_unknown_segment) if windows.empty?
 
       decoded = Decoder.call(windows, enabled: @enabled_modes)
-      SegmentAssembler.call(rows: rows, windows: windows, decoded: decoded,
-                            preserved: anchored_preserved)
+      preserved = anchored_preserved
+      assembled = SegmentAssembler.call(rows: rows, windows: windows, decoded: decoded,
+                                        preserved: preserved)
+      apply_cycling_correction(rows, assembled, preserved)
     rescue StandardError => e
       ExceptionReporter.call(e, "Transportation mode detection failed for track #{@track.id}")
       raise unless @fallback
 
-      default_unknown_segment
+      remember_unchanged(default_unknown_segment)
     end
 
     private
@@ -47,6 +51,31 @@ module TransportationModes
 
       TrackSegments::TimeAnchorBackfillJob.anchor_now(unanchored_ids)
       TrackSegment.where(id: @preserved.map(&:id)).to_a
+    end
+
+    def apply_cycling_correction(rows, segments, preserved)
+      result = CyclingCorrection.call(
+        segments: segments, rows: rows, preserved: preserved,
+        visits: track_visits, settings: correction_settings
+      )
+      @correction_explanation = { before: segments, after: result.segments, changes: result.changes }
+      result.segments
+    end
+
+    def remember_unchanged(segments)
+      @correction_explanation = { before: segments, after: segments, changes: [] }
+      segments
+    end
+
+    def correction_settings
+      CyclingCorrection.settings_for(user: @track.user, enabled_modes: @enabled_modes)
+    end
+
+    def track_visits
+      return [] unless @track.user_id
+
+      Visit.active.where(user_id: @track.user_id)
+           .where('visits.started_at < ? AND visits.ended_at > ?', @track.end_at, @track.start_at)
     end
 
     def degenerate?(rows)

@@ -7,7 +7,9 @@ module Achievements
       return state if (throttle ? state.settled? : state.current?) || !user.feature_enabled?(:achievements)
 
       now = Time.current
-      claimed = CollectionState.where(id: state.id).where('requested_at IS NULL OR requested_at < ?', 1.hour.ago)
+      claimed = CollectionState.where(id: state.id)
+                               .where('requested_at IS NULL OR requested_at < ?',
+                                      Exploration::State::REFRESH_INTERVAL.ago)
                                .update_all(requested_at: now)
       return state.reload unless claimed.positive?
 

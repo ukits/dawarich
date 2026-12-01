@@ -155,13 +155,13 @@ webhook_deliveries_cleanup_job:
   queue: webhooks
   active_job: true
 achievement_collections_refresh:
-  cron: '*/5 * * * *'
+  cron: '10 0 * * * Asia/Seoul' # 00:10 Asia/Seoul (15:10 UTC)
   class: 'Achievements::RefreshCollectionsJob'
   queue: achievements
   active_job: true
 
 exploration_refresh:
-  cron: '*/5 * * * *'
+  cron: '10 0 * * * Asia/Seoul' # 00:10 Asia/Seoul (15:10 UTC)
   class: 'Exploration::RefreshJob'
   queue: low_priority
   active_job: true

@@ -20,7 +20,9 @@ RSpec.describe Exploration::RefreshJob do
 
   it 'recovers an explicit request after its queue claim expires' do
     Exploration::Schedule.call(user)
-    Exploration::State.find_by!(user_id: user.id).update!(requested_at: 2.hours.ago)
+    Exploration::State.find_by!(user_id: user.id).update!(
+      requested_at: (Exploration::State::REFRESH_INTERVAL + 1.hour).ago
+    )
     clear_enqueued_jobs
 
     expect { described_class.perform_now }.to have_enqueued_job(Exploration::RebuildJob).with(user.id)

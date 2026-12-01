@@ -100,6 +100,12 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | F23 | Timeline에서 추천 Visit 확정 | suggested 이름 뒤에 주황 점(`.visit-name-dot`, 4px, `#f59e0b`). confirmed에는 점이 없다. 수정 레이어에서 Delete 왼쪽 Confirm이 그 Visit을 confirmed로 바꾼다. 달력은 suggested가 있는 날 칸 우측 상단 `.suggestion-dot`. Select 일괄 확정은 선택된 Visit을 모두 confirmed로 바꾼다 | `유지 중` | `_visit_entry`, `_selection_bar`, `_calendar`, `timeline_feed_controller.js`, `maps_maplibre_timeline_feed.css` | — / — |
 | F25 | Visit 수정 레이어 | Attached place·Create New Visit의 Place 라벨과 그 아래 구분선 없음. 후보 글자·설명은 visit-row와 같음. 저장된 Place는 `Place #id · 거리m · 방문 수 visits`. 지오코딩 후보는 그 형식 아님. 이름 위 Start time 다음 줄에 End time. 둘 다 `datetime-local` `step=1`, 값 `YYYY-MM-DDTHH:mm:ss`. 입력은 지도 포인트만 바로 반영하고 서버 방문 시각은 바꾸지 않음 | `유지 중` | `visit_place_search.js`, `visit_time_preview.js`, `visit_editor_controller.js`, `places/user_search.rb`, `_visit_entry`, `_visit_creation_modal`, `maplibre_controller.js` | — / — |
 
+### 탐험 · 업적
+
+| ID | 제목 | 의도 | 상태 | 주요 경로 (힌트) | 원본 / 이식 |
+|----|------|------|------|------------------|-------------|
+| F21 | 탐험·업적 전체 재계산 주기 | 5분 체크는 유지하고 전체 재계산은 하루 1회, 서울 00:10 | `유지 중` | `Exploration::State`, `Exploration::Schedule`, `Achievements::CollectionSchedule`, `config/schedule.yml` | — / — |
+
 ### 도메인 메모 (F16–F19)
 
 수동 Visit과 Track이 한 세트로 동작하도록 묶인 정책이다.

@@ -262,6 +262,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-01 — F26 inferred cycling 오분류 보정
+
+- inferred cycling만 대상이다. 사용자가 지정한 모드는 그대로 둔다
+- driving과 맞닿지 않고, 구간 최고 속도와 앞뒤 창의 최고 속도가 모두 설정 미만일 때만 cycling을 남긴다. 아니면 driving으로 바꾸고 이웃 driving과 합친다
+- 지도 설정 「자전거 오분류 보정」의 기본값은 바로 적용된다. 설정을 바꾸면 재분류를 다시 실행한다. 새 Track과 내 기록 다시 분류에 같이 적용된다
+
+---
+
 ## 2026-12-07 — F28 Visit duration 재계산
 
 - `started_at`/`ended_at`이 바뀌면 `duration`(분)을 다시 계산한다
@@ -310,4 +318,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-07 (F31 Visit 수정 레이어 액션 위치; F21 소급 기록)*
+*마지막 갱신: 2026-12-07 (F31 Visit 수정 레이어 액션 위치; F21·F26 소급 기록)*

@@ -1,5 +1,10 @@
 {
   "achievements_enabled": true,
+  "cycling_context_break_stop_s": 300,
+  "cycling_context_distance_m": 2000,
+  "cycling_context_max_speed_kmh": 35,
+  "cycling_correction_enabled": true,
+  "cycling_max_segment_speed_kmh": 30,
   "airtrail_api_key": null,
   "airtrail_url": null,
   "date_format": "auto",

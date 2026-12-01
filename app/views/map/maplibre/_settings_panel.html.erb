@@ -831,6 +831,67 @@
                 </div>
               </fieldset>
 
+              <fieldset class="form-control mb-4"
+                        data-testid="cycling-correction-fieldset"
+                        data-maps--maplibre-target="cyclingCorrectionFieldset">
+                <legend class="font-medium mb-1 text-sm"><%= t('.cycling_misclassification_correction') %></legend>
+                <p class="text-xs text-warning mb-2"><%= t('.cycling_correction_reclassify_hint') %></p>
+                <label class="cursor-pointer label justify-start gap-2 py-0.5 mb-2">
+                  <input type="checkbox"
+                         name="cycling_correction_enabled"
+                         class="checkbox checkbox-sm"
+                         <%= 'checked' if current_user.safe_settings.cycling_correction_enabled? %>
+                         data-maps--maplibre-target="cyclingCorrectionEnabled"
+                         data-action="change->maps--maplibre#markTransportationSettingsDirty"
+                         data-testid="cycling-correction-enabled" />
+                  <span class="text-sm"><%= t('.cycling_correction_enabled') %></span>
+                </label>
+                <label class="form-control mb-2">
+                  <span class="label-text text-sm"><%= t('.cycling_max_segment_speed') %> (km/h)</span>
+                  <input type="number"
+                         name="cycling_max_segment_speed_kmh"
+                         min="5" max="80" step="1"
+                         value="<%= current_user.safe_settings.cycling_max_segment_speed_kmh %>"
+                         class="input input-sm input-bordered w-full"
+                         data-maps--maplibre-target="cyclingMaxSegmentSpeed"
+                         data-action="input->maps--maplibre#markTransportationSettingsDirty"
+                         data-testid="cycling-max-segment-speed" />
+                </label>
+                <label class="form-control mb-2">
+                  <span class="label-text text-sm"><%= t('.cycling_context_max_speed') %> (km/h)</span>
+                  <input type="number"
+                         name="cycling_context_max_speed_kmh"
+                         min="5" max="80" step="1"
+                         value="<%= current_user.safe_settings.cycling_context_max_speed_kmh %>"
+                         class="input input-sm input-bordered w-full"
+                         data-maps--maplibre-target="cyclingContextMaxSpeed"
+                         data-action="input->maps--maplibre#markTransportationSettingsDirty"
+                         data-testid="cycling-context-max-speed" />
+                </label>
+                <label class="form-control mb-2">
+                  <span class="label-text text-sm"><%= t('.cycling_context_distance') %> (m)</span>
+                  <input type="number"
+                         name="cycling_context_distance_m"
+                         min="200" max="10000" step="1"
+                         value="<%= current_user.safe_settings.cycling_context_distance_m %>"
+                         class="input input-sm input-bordered w-full"
+                         data-maps--maplibre-target="cyclingContextDistance"
+                         data-action="input->maps--maplibre#markTransportationSettingsDirty"
+                         data-testid="cycling-context-distance" />
+                </label>
+                <label class="form-control mb-2">
+                  <span class="label-text text-sm"><%= t('.cycling_context_break_stop') %> (s)</span>
+                  <input type="number"
+                         name="cycling_context_break_stop_s"
+                         min="30" max="3600" step="1"
+                         value="<%= current_user.safe_settings.cycling_context_break_stop_s %>"
+                         class="input input-sm input-bordered w-full"
+                         data-maps--maplibre-target="cyclingContextBreakStop"
+                         data-action="input->maps--maplibre#markTransportationSettingsDirty"
+                         data-testid="cycling-context-break-stop" />
+                </label>
+              </fieldset>
+
               <!-- Apply Button -->
               <div class="mt-4 pt-4 border-t border-base-300">
                 <button type="button"

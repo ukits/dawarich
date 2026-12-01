@@ -8,7 +8,8 @@ module Exploration
       return state if state.settled?(Snapshot.find_by(id: state.snapshot_id))
 
       now = Time.current
-      claimed = State.where(id: state.id).where('requested_at IS NULL OR requested_at < ?', 1.hour.ago)
+      claimed = State.where(id: state.id)
+                     .where('requested_at IS NULL OR requested_at < ?', State::REFRESH_INTERVAL.ago)
                      .update_all(requested_at: now)
       return state.reload unless claimed.positive?
 

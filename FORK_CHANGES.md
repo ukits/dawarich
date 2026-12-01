@@ -104,6 +104,12 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | F30 | Visit 사용자 시각 잠금 | 수정 레이어·API로 바꾼 시각 유지. `times_locked`면 감지/`machine_detected`에서 제외·ManualBoundary 락. 시각만 변경 시 confirmed로 바꾸지 않음. 상태는 사용자 지정 유지 | `유지 중` | `_visit_entry`, `visit_editor_controller`, `Visit`, controllers, Persister/`machine_detected` | — / — |
 | F31 | Visit 수정 레이어 액션 위치 | Delete·Confirm·Save를 Name 행 위(패널 상단)에 둔다. Name → Start → End → place search를 세로 스택으로 맞춘다 | `유지 중` | `_visit_entry`, `maps_maplibre_timeline_feed.css` | — / — |
 
+### 탐험 · 업적
+
+| ID | 제목 | 의도 | 상태 | 주요 경로 (힌트) | 원본 / 이식 |
+|----|------|------|------|------------------|-------------|
+| F21 | 탐험·업적 전체 재계산 주기 | 5분 체크는 유지하고 전체 재계산은 하루 1회, 서울 00:10 | `유지 중` | `Exploration::State`, `Exploration::Schedule`, `Achievements::CollectionSchedule`, `config/schedule.yml` | — / — |
+
 ### 도메인 메모 (F16–F19)
 
 수동 Visit과 Track이 한 세트로 동작하도록 묶인 정책이다.

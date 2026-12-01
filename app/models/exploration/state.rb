@@ -5,7 +5,7 @@ class Exploration::State < ApplicationRecord
 
   # Live tracking dirties the state continuously; a full-history rebuild runs at
   # most this often unless the dataset changes or nothing is published yet.
-  REFRESH_INTERVAL = 1.hour
+  REFRESH_INTERVAL = 1.day
 
   scope :activated, -> { where.not(activated_at: nil) }
 

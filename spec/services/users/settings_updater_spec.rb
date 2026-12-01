@@ -81,6 +81,27 @@ RSpec.describe Users::SettingsUpdater do
       end
     end
 
+    context 'with cycling correction settings' do
+      it 'clamps the thresholds and does not reclassify on its own' do
+        result = nil
+        expect do
+          result = described_class.new(
+            user,
+            'cycling_correction_enabled' => 'false',
+            'cycling_max_segment_speed_kmh' => 100,
+            'cycling_context_distance_m' => 10
+          ).call
+        end.not_to have_enqueued_job(TransportationModes::UserReclassifyJob)
+
+        expect(result.success?).to be true
+        expect(result.recalculation_triggered?).to be false
+        stored = user.reload.settings
+        expect(stored['cycling_correction_enabled']).to be false
+        expect(stored['cycling_max_segment_speed_kmh']).to eq(80)
+        expect(stored['cycling_context_distance_m']).to eq(200)
+      end
+    end
+
     context 'with an invalid timezone' do
       it 'ignores the timezone value' do
         described_class.new(user, 'timezone' => 'Not/AZone').call

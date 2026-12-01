@@ -304,6 +304,8 @@ export class SettingsController {
       }
     }
 
+    this.syncCyclingCorrectionFields()
+
     // Check recalculation status and update UI accordingly
     // This will also handle locking the form if recalculation is in progress
     await this.checkRecalculationStatus()
@@ -369,7 +371,52 @@ export class SettingsController {
    */
   markTransportationSettingsDirty() {
     this.transportationSettingsDirty = true
+    this.syncCyclingCorrectionAvailability()
     this.updateTransportationApplyButton()
+  }
+
+  syncCyclingCorrectionFields() {
+    const controller = this.controller
+    const settings = this.settings
+    if (
+      controller.hasCyclingCorrectionEnabledTarget &&
+      typeof settings.cyclingCorrectionEnabled === "boolean"
+    ) {
+      controller.cyclingCorrectionEnabledTarget.checked =
+        settings.cyclingCorrectionEnabled
+    }
+    this.setNumber(
+      "cyclingMaxSegmentSpeed",
+      settings.cyclingMaxSegmentSpeedKmh,
+    )
+    this.setNumber(
+      "cyclingContextMaxSpeed",
+      settings.cyclingContextMaxSpeedKmh,
+    )
+    this.setNumber("cyclingContextDistance", settings.cyclingContextDistanceM)
+    this.setNumber("cyclingContextBreakStop", settings.cyclingContextBreakStopS)
+    this.syncCyclingCorrectionAvailability()
+  }
+
+  setNumber(targetName, value) {
+    const has = `has${targetName[0].toUpperCase()}${targetName.slice(1)}Target`
+    const target = `${targetName}Target`
+    if (typeof value === "number" && this.controller[has]?.()) {
+      this.controller[target].value = String(value)
+    }
+  }
+
+  syncCyclingCorrectionAvailability() {
+    const controller = this.controller
+    if (!controller.hasCyclingCorrectionFieldsetTarget) return
+
+    const cyclingOn = controller.hasEnabledModeCheckboxTarget
+      ? controller.enabledModeCheckboxTargets.some(
+          (checkbox) => checkbox.value === "cycling" && checkbox.checked,
+        )
+      : true
+    controller.cyclingCorrectionFieldsetTarget.disabled =
+      this.isTransportationSettingsLocked || !cyclingOn
   }
 
   /**
@@ -399,12 +446,48 @@ export class SettingsController {
       .filter((checkbox) => checkbox.checked)
       .map((checkbox) => checkbox.value)
 
-    this.settings.enabledTransportationModes = enabledTransportationModes
-
-    const result = await SettingsManager.updateSetting(
-      "enabledTransportationModes",
+    const cyclingCorrection = {
       enabledTransportationModes,
-    )
+      cyclingCorrectionEnabled: controller.hasCyclingCorrectionEnabledTarget
+        ? controller.cyclingCorrectionEnabledTarget.checked
+        : true,
+      cyclingMaxSegmentSpeedKmh: this.clampedInput(
+        controller.hasCyclingMaxSegmentSpeedTarget
+          ? controller.cyclingMaxSegmentSpeedTarget
+          : null,
+        5,
+        80,
+        30,
+      ),
+      cyclingContextMaxSpeedKmh: this.clampedInput(
+        controller.hasCyclingContextMaxSpeedTarget
+          ? controller.cyclingContextMaxSpeedTarget
+          : null,
+        5,
+        80,
+        35,
+      ),
+      cyclingContextDistanceM: this.clampedInput(
+        controller.hasCyclingContextDistanceTarget
+          ? controller.cyclingContextDistanceTarget
+          : null,
+        200,
+        10000,
+        2000,
+      ),
+      cyclingContextBreakStopS: this.clampedInput(
+        controller.hasCyclingContextBreakStopTarget
+          ? controller.cyclingContextBreakStopTarget
+          : null,
+        30,
+        3600,
+        300,
+      ),
+    }
+
+    Object.assign(this.settings, cyclingCorrection)
+
+    const result = await SettingsManager.updateSettings(cyclingCorrection)
 
     // Check result and update UI
     if (result && result.status === "locked") {
@@ -608,6 +691,15 @@ export class SettingsController {
         locked,
       )
     }
+
+    this.syncCyclingCorrectionAvailability()
+  }
+
+  clampedInput(input, min, max, fallback) {
+    if (!input) return fallback
+    const number = Number.parseInt(input.value, 10)
+    if (Number.isNaN(number)) return fallback
+    return Math.min(max, Math.max(min, number))
   }
 
   /**

@@ -58,6 +58,11 @@ RSpec.describe Users::SafeSettings do
             },
             globe_projection: true,
             enabled_transportation_modes: Track::TRANSPORTATION_MODES.keys.map(&:to_s),
+            cycling_correction_enabled: true,
+            cycling_max_segment_speed_kmh: 30,
+            cycling_context_max_speed_kmh: 35,
+            cycling_context_distance_m: 2000,
+            cycling_context_break_stop_s: 300,
             min_minutes_spent_in_city: 60,
             gps_filtering_enabled: true,
             gps_accuracy_filter_enabled: false,
@@ -173,7 +178,12 @@ RSpec.describe Users::SafeSettings do
             'point_dragging_enabled' => false,
             'points_tiled_rendering' => true,
             'family_enabled' => true,
-            'achievements_enabled' => true
+            'achievements_enabled' => true,
+            'cycling_correction_enabled' => true,
+            'cycling_max_segment_speed_kmh' => 30,
+            'cycling_context_max_speed_kmh' => 35,
+            'cycling_context_distance_m' => 2000,
+            'cycling_context_break_stop_s' => 300
           }
         )
       end
@@ -217,6 +227,11 @@ RSpec.describe Users::SafeSettings do
             },
             globe_projection: true,
             enabled_transportation_modes: Track::TRANSPORTATION_MODES.keys.map(&:to_s),
+            cycling_correction_enabled: true,
+            cycling_max_segment_speed_kmh: 30,
+            cycling_context_max_speed_kmh: 35,
+            cycling_context_distance_m: 2000,
+            cycling_context_break_stop_s: 300,
             min_minutes_spent_in_city: 60,
             gps_filtering_enabled: true,
             gps_accuracy_filter_enabled: false,
@@ -1091,6 +1106,34 @@ RSpec.describe Users::SafeSettings do
 
       expect(safe_settings.fog_of_war_meters).to eq(50)
       expect(safe_settings.fog_of_war_threshold).to eq(50)
+    end
+  end
+
+  describe 'cycling correction' do
+    it 'is on, with the default thresholds, when the keys are missing' do
+      safe_settings = described_class.new({})
+
+      expect(safe_settings.cycling_correction_enabled?).to be true
+      expect(safe_settings.cycling_max_segment_speed_kmh).to eq(30)
+      expect(safe_settings.cycling_context_max_speed_kmh).to eq(35)
+      expect(safe_settings.cycling_context_distance_m).to eq(2000)
+      expect(safe_settings.cycling_context_break_stop_s).to eq(300)
+    end
+
+    it 'clamps out-of-range thresholds and honors an explicit off switch' do
+      safe_settings = described_class.new(
+        'cycling_correction_enabled' => false,
+        'cycling_max_segment_speed_kmh' => 1,
+        'cycling_context_max_speed_kmh' => 99,
+        'cycling_context_distance_m' => 50,
+        'cycling_context_break_stop_s' => 9_999
+      )
+
+      expect(safe_settings.cycling_correction_enabled?).to be false
+      expect(safe_settings.cycling_max_segment_speed_kmh).to eq(5)
+      expect(safe_settings.cycling_context_max_speed_kmh).to eq(80)
+      expect(safe_settings.cycling_context_distance_m).to eq(200)
+      expect(safe_settings.cycling_context_break_stop_s).to eq(3600)
     end
   end
 end

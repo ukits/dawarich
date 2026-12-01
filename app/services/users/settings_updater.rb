@@ -78,7 +78,7 @@ module Users
         elsif key.to_s == SUPPORTER_KEY
           apply_supporter_flag(value)
         else
-          @user.settings[key] = value
+          @user.settings[key] = normalized_cycling_value(key, value)
         end
       end
     end
@@ -86,6 +86,17 @@ module Users
     # The `maps` hash may still carry legacy Map v1 keys (name, url,
     # preferred_version) on existing accounts — merge instead of replacing
     # so an API update from the map panel can't clobber other keys.
+    def normalized_cycling_value(key, value)
+      name = key.to_s
+      return ActiveModel::Type::Boolean.new.cast(value) if name == 'cycling_correction_enabled'
+
+      range = SafeSettings::CYCLING_CORRECTION_RANGES[name]
+      return value unless range
+
+      number = value.is_a?(String) && value.strip.empty? ? SafeSettings::DEFAULT_VALUES[name] : value.to_i
+      number.clamp(range.begin, range.end)
+    end
+
     def merge_maps_settings(value)
       incoming = value.to_h
       @user.settings['maps'] = (@user.settings['maps'] || {}).merge(incoming)

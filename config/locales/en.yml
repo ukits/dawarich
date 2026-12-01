@@ -1107,6 +1107,13 @@ en:
         note: 'Note:'
         changing_these_thresholds_will_trigger_a_recalculation_of_transportation: Changing these thresholds will trigger a recalculation of transportation modes for all your tracks. This may take some time depending on how many tracks you have.
         detected_modes: Detected modes
+        cycling_misclassification_correction: Cycling misclassification correction
+        cycling_correction_enabled: Correction enabled
+        cycling_max_segment_speed: Segment max speed
+        cycling_context_max_speed: Context max speed
+        cycling_context_distance: Context distance
+        cycling_context_break_stop: Stop
+        cycling_correction_reclassify_hint: Changing these settings does not reclassify existing tracks. Run Re-classify my history.
         disabled_modes_won_t_be_detected_existing_tracks_aren_t: Disabled modes won't be detected. Existing tracks aren't affected until you press Re-classify below.
         expert_mode: Expert Mode
         show_advanced_detection_thresholds: Show advanced detection thresholds

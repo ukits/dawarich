@@ -30,6 +30,7 @@ const BOOLEAN_SETTINGS = [
   "pointDraggingEnabled",
   "splitTracksAtMidnight",
   "globeProjection",
+  "cyclingCorrectionEnabled",
   "speedColoredRoutes",
   "liveMapEnabled",
   "tilesFallback",
@@ -60,6 +61,11 @@ export const BACKEND_SETTINGS_MAP = {
   gpsAccuracyThreshold: "gps_accuracy_threshold",
   pointDraggingEnabled: "point_dragging_enabled",
   enabledTransportationModes: "enabled_transportation_modes",
+  cyclingCorrectionEnabled: "cycling_correction_enabled",
+  cyclingMaxSegmentSpeedKmh: "cycling_max_segment_speed_kmh",
+  cyclingContextMaxSpeedKmh: "cycling_context_max_speed_kmh",
+  cyclingContextDistanceM: "cycling_context_distance_m",
+  cyclingContextBreakStopS: "cycling_context_break_stop_s",
   distance_unit: "distance_unit",
   liveMapEnabled: "live_map_enabled",
 }
@@ -247,10 +253,15 @@ export class SettingsManager {
               frontendKey === "placeRadius" ||
               frontendKey === "metersBetweenRoutes" ||
               frontendKey === "minutesBetweenRoutes" ||
-              frontendKey === "minMinutesSpentInCity"
+              frontendKey === "minMinutesSpentInCity" ||
+              frontendKey === "cyclingMaxSegmentSpeedKmh" ||
+              frontendKey === "cyclingContextMaxSpeedKmh" ||
+              frontendKey === "cyclingContextDistanceM" ||
+              frontendKey === "cyclingContextBreakStopS"
             ) {
               value = parseInt(value, 10).toString()
             } else if (
+              frontendKey === "cyclingCorrectionEnabled" ||
               frontendKey === "globeProjection" ||
               frontendKey === "speedColoredRoutes"
             ) {

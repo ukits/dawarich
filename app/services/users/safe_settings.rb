@@ -92,7 +92,21 @@ class Users::SafeSettings
     'point_dragging_enabled' => false,
     'points_tiled_rendering' => true,
     'family_enabled' => true,
-    'achievements_enabled' => true
+    'achievements_enabled' => true,
+    # Inferred-cycling misclassification correction. Missing keys use these
+    # defaults on the next track calculation, with no settings migration.
+    'cycling_correction_enabled' => true,
+    'cycling_max_segment_speed_kmh' => 30,
+    'cycling_context_max_speed_kmh' => 35,
+    'cycling_context_distance_m' => 2000,
+    'cycling_context_break_stop_s' => 300
+  }.freeze
+
+  CYCLING_CORRECTION_RANGES = {
+    'cycling_max_segment_speed_kmh' => 5..80,
+    'cycling_context_max_speed_kmh' => 5..80,
+    'cycling_context_distance_m' => 200..10_000,
+    'cycling_context_break_stop_s' => 30..3600
   }.freeze
 
   # Map look settings that the map's Reset restores by deleting the stored
@@ -151,6 +165,11 @@ class Users::SafeSettings
       maps_maplibre_custom_theme: maps_maplibre_custom_theme,
       globe_projection: globe_projection,
       enabled_transportation_modes: enabled_transportation_modes,
+      cycling_correction_enabled: cycling_correction_enabled?,
+      cycling_max_segment_speed_kmh: cycling_max_segment_speed_kmh,
+      cycling_context_max_speed_kmh: cycling_context_max_speed_kmh,
+      cycling_context_distance_m: cycling_context_distance_m,
+      cycling_context_break_stop_s: cycling_context_break_stop_s,
       min_minutes_spent_in_city: min_minutes_spent_in_city,
       gps_filtering_enabled: gps_filtering_enabled?,
       gps_accuracy_filter_enabled: gps_accuracy_filter_enabled?,
@@ -400,6 +419,29 @@ class Users::SafeSettings
     ActiveModel::Type::Boolean.new.cast(value)
   end
 
+  def cycling_correction_enabled?
+    value = settings['cycling_correction_enabled']
+    return true if value.nil?
+
+    ActiveModel::Type::Boolean.new.cast(value)
+  end
+
+  def cycling_max_segment_speed_kmh
+    clamped_cycling('cycling_max_segment_speed_kmh')
+  end
+
+  def cycling_context_max_speed_kmh
+    clamped_cycling('cycling_context_max_speed_kmh')
+  end
+
+  def cycling_context_distance_m
+    clamped_cycling('cycling_context_distance_m')
+  end
+
+  def cycling_context_break_stop_s
+    clamped_cycling('cycling_context_break_stop_s')
+  end
+
   def enabled_transportation_modes
     raw = settings['enabled_transportation_modes']
     valid = Track::TRANSPORTATION_MODES.keys.map(&:to_s)
@@ -476,6 +518,17 @@ class Users::SafeSettings
 
   def lite?
     @plan&.to_sym == :lite
+  end
+
+  def clamped_cycling(key)
+    raw = settings[key]
+    number = if raw.nil? || (raw.is_a?(String) && raw.strip.empty?)
+               DEFAULT_VALUES[key]
+             else
+               raw.to_i
+             end
+    range = CYCLING_CORRECTION_RANGES.fetch(key)
+    number.clamp(range.begin, range.end)
   end
 
   def positive_integer(key)

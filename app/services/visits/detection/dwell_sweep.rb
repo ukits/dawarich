@@ -17,28 +17,47 @@ module Visits
       end
 
       def call(points)
+        anchors = locked_visits || anchor_visits(points)
+        # DwellBoundary re-emits locked_spans as visits for track partitioning.
+        # Detection must not re-propose those overlays (tombstones, confirmed,
+        # times_locked, …) — only uncovered detected flanks become fragments.
         Locations::DwellBoundary.partition(
           points,
           radius_meters: policy.stay_radius_m,
           min_dwell_seconds: policy.min_dwell_s,
           places: places || (user && Locations::DwellBoundary.places_for(user)),
           timezone: timezone || user&.timezone,
-          locked_visits: locked_visits || confirmed_visits(points),
+          locked_visits: anchors,
           user: user
-        ).visits.map { |visit| fragment(visit, points) }
+        ).visits.filter_map do |visit|
+          next if covered_by_anchor?(visit, anchors)
+
+          fragment(visit, points)
+        end
       end
 
       private
 
       attr_reader :policy, :user, :places, :timezone, :locked_visits
 
-      def confirmed_visits(points)
+      # Same overlay set Persister treats as fixed: tombstones, confirmed,
+      # declined, imported, demo, times-locked, and noted visits. Soft-deleted
+      # suggested rows must lock here too or flanks reappear after delete.
+      def anchor_visits(points)
         return [] unless user && points.any?
 
         from = points.map(&:timestamp).min
         to = points.map(&:timestamp).max
-        user.visits.confirmed.where('started_at <= ? AND ended_at >= ?', Time.zone.at(to), Time.zone.at(from))
+        user.visits
+            .where.not(id: user.visits.machine_detected.select(:id))
+            .where('started_at <= ? AND ended_at >= ?', Time.zone.at(to), Time.zone.at(from))
             .map { |visit| { start_ts: visit.started_at.to_i, end_ts: visit.ended_at.to_i, place_id: visit.place_id } }
+      end
+
+      def covered_by_anchor?(visit, anchors)
+        Array(anchors).any? do |anchor|
+          visit.start_ts >= anchor[:start_ts] && visit.end_ts <= anchor[:end_ts]
+        end
       end
 
       def fragment(visit, points)

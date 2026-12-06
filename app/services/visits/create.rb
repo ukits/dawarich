@@ -30,8 +30,16 @@ module Visits
       result
     rescue ActiveRecord::RecordNotUnique
       @duplicate = true
-      @visit = existing_visit
-      revive(@visit) if @visit && revivable?(@visit)
+      conflicting = existing_visit
+      # Soft-deleted / declined rows stay as tombstones until an explicit
+      # restore. Creating again with the same place+start must not revive them.
+      if conflicting && (conflicting.soft_deleted? || conflicting.declined?)
+        @visit = nil
+        @errors = 'Failed to create visit: duplicate visit'
+        return false
+      end
+
+      @visit = conflicting
       @errors = 'Failed to create visit: duplicate visit' unless @visit
 
       @visit || false
@@ -58,12 +66,6 @@ module Visits
       return unless @report_exceptions
 
       ExceptionReporter.call(error, message)
-    end
-
-    def revivable?(visit)
-      return false if suggested?
-
-      visit.soft_deleted? || visit.declined?
     end
 
     def coordinates_usable?
@@ -242,15 +244,6 @@ module Visits
       assign_points_to_visit(@visit)
 
       @visit
-    end
-
-    # Re-creating a visit over its tombstone (or an old decline) is an explicit
-    # undo: claim the time range's points again along with the revive.
-    def revive(visit)
-      Visit.transaction do
-        assign_points_to_visit(visit)
-        visit.update!(deleted_at: nil, status: :confirmed)
-      end
     end
 
     # A manual visit owns every point in its time range, like a detected one,

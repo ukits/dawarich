@@ -39,25 +39,26 @@ RSpec.describe Visits::Create do
         expect(service.visit).to eq(first.visit)
       end
 
-      it 'resurrects a tombstoned visit when the user re-creates it at the same place and time' do
+      it 'does not resurrect a tombstoned visit when re-created at the same place and time' do
         first = described_class.new(user, valid_params)
         first.call
         first.visit.soft_delete!
 
-        expect(service.call).to be_truthy
-        expect(service.visit.id).to eq(first.visit.id)
-        expect(service.visit.reload.deleted_at).to be_nil
-        expect(service.visit.status).to eq('confirmed')
+        expect(service.call).to be(false)
+        expect(service.duplicate?).to be(true)
+        expect(service.visit).to be_nil
+        expect(first.visit.reload.deleted_at).to be_present
       end
 
-      it 'resurrects a declined (hidden but not tombstoned) visit on re-creation' do
+      it 'does not un-decline a declined visit on re-creation' do
         first = described_class.new(user, valid_params)
         first.call
         first.visit.update!(status: :declined)
 
-        expect(service.call).to be_truthy
-        expect(service.visit.id).to eq(first.visit.id)
-        expect(service.visit.reload.status).to eq('confirmed')
+        expect(service.call).to be(false)
+        expect(service.duplicate?).to be(true)
+        expect(service.visit).to be_nil
+        expect(first.visit.reload.status).to eq('declined')
       end
 
       it 'creates a visit with correct attributes' do
@@ -95,17 +96,17 @@ RSpec.describe Visits::Create do
         expect(other_user_point.reload.visit_id).to be_nil
       end
 
-      it 'assigns visit_id again to the time range when a tombstoned visit is revived' do
+      it 'does not revive a tombstoned visit when create hits the same place and start' do
         point = create(:point, user: user, timestamp: Time.zone.parse('2023-12-01T11:00:00Z').to_i)
         first = described_class.new(user, valid_params)
         first.call
         first.visit.soft_delete!
         point.update_columns(visit_id: nil)
 
-        expect(service.call).to be_truthy
-
-        expect(service.visit.id).to eq(first.visit.id)
-        expect(point.reload.visit_id).to eq(first.visit.id)
+        expect(service.call).to be(false)
+        expect(service.duplicate?).to be(true)
+        expect(first.visit.reload.deleted_at).to be_present
+        expect(point.reload.visit_id).to be_nil
       end
     end
 
@@ -564,15 +565,16 @@ RSpec.describe Visits::Create do
         expect(first.visit.reload.status).to eq('declined')
       end
 
-      it 'still resurrects when a person re-creates the visit explicitly' do
+      it 'does not resurrect when a person re-creates over a tombstone' do
         first = described_class.new(user, valid_params)
         first.call
         first.visit.soft_delete!
 
         service = described_class.new(user, valid_params)
-        service.call
 
-        expect(first.visit.reload.deleted_at).to be_nil
+        expect(service.call).to be(false)
+        expect(service.duplicate?).to be(true)
+        expect(first.visit.reload.deleted_at).to be_present
       end
     end
 

@@ -83,4 +83,23 @@ RSpec.describe Visits::Detection::DwellSweep do
     expect(fragments.map { |f| f[:start_ts] }).to eq(fragments.map { |f| f[:start_ts] }.sort)
     expect(sweep([])).to eq([])
   end
+
+  describe 'overlay locks' do
+    let(:user) { create(:user) }
+    let(:points) { 7.times.map { |i| pt(i + 1, at: base_ts + (i * 60), dnorth: (i % 2) * 10.0) } }
+
+    # DwellBoundary re-emits locked_spans; DwellSweep must drop them so
+    # detection does not re-propose tombstones (F29).
+    it 'does not emit a fragment swallowed by a soft-deleted suggested tombstone' do
+      create(:visit, user: user, status: :suggested, deleted_at: Time.zone.at(base_ts),
+                     started_at: Time.zone.at(base_ts),
+                     ended_at: Time.zone.at(base_ts + 360),
+                     duration: 6)
+
+      expect(described_class.new(policy, user: user).call(points)).to eq([])
+    end
+
+  end
 end
+
+

@@ -233,11 +233,19 @@ class Api::V1::VisitsController < ApiController
 
     permitted = attributes.permit(*BATCH_VISIT_ATTRIBUTES, address: ADDRESS_ATTRIBUTES)
     service = Visits::Create.new(current_api_user, permitted, report_exceptions: false)
+    created = service.call
 
-    if service.call
-      result = { index: index, status: service.duplicate? ? 'duplicate' : 'created' }
-      result[:visit] = service.visit unless service.visit.soft_deleted?
-      result
+    # Tombstone/decline collisions return false from Create but are still
+    # duplicates — report them as such without handing back the hidden row.
+    if service.duplicate?
+      result = { index: index, status: 'duplicate' }
+      visit = service.visit
+      result[:visit] = visit if visit && !visit.soft_deleted? && !visit.declined?
+      return result
+    end
+
+    if created
+      { index: index, status: 'created', visit: service.visit }
     else
       { index: index, status: 'failed',
         error: service.errors || I18n.t('controllers.api.v1.visits.failed_to_create_visit') }

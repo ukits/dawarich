@@ -264,6 +264,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-07 — F29 Visit soft-delete 유지
+
+- Create가 soft-delete/declined tombstone을 자동 부활시키지 않는다
+- DwellSweep이 Persister와 같은 앵커(tombstone 포함)로 재제안을 막는다
+- batch Create는 tombstone 충돌을 `duplicate`로 보고하고 숨긴 행을 돌려주지 않는다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -281,4 +289,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-07 (F28 Visit duration 재계산)*
+*마지막 갱신: 2026-12-07 (F29 Visit soft-delete 유지)*

@@ -648,11 +648,26 @@
   margin-bottom: 4px;
 }
 
+/* Stack Name → Start → End. Row flex was for Save-beside-name (F25);
+   times living in the same form must not sit beside the name field. */
+.visit-editor__name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.visit-editor__field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .visit-editor__times {
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .visit-editor__time {
@@ -667,22 +682,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Stack Start/End/Name. Row flex was for Save-beside-name (F25);
-   times living in the same form must not sit beside the name field. */
-.visit-editor__name-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  margin-bottom: 10px;
-}
-
 .visit-editor__foot {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  margin: 0 0 10px;
 }
 
 .visit-editor__action-form {

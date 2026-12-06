@@ -43,11 +43,13 @@ RSpec.describe 'Timeline coordinates for visits without a place', type: :request
     expect(finish['step']).to eq('1')
     expect(start['value']).to eq('2026-09-04T12:00:00')
     expect(finish['value']).to eq('2026-09-04T13:00:00')
-    # Start/End stay above Name; times submit with Save (F30).
-    expect(editor.to_html.index('visit-editor-start')).to be < editor.to_html.index('visit-editor-name')
+    # Actions sit above Name; times stay inside the Save form (F30).
+    expect(editor.to_html.index('visit-editor__foot')).to be < editor.to_html.index('visit-editor-name')
+    expect(editor.to_html.index('visit-editor-name')).to be < editor.to_html.index('visit-editor-start')
+    expect(editor.to_html.index('visit-editor-start')).to be < editor.to_html.index('visit-editor-end')
     expect(editor.at_css('form [data-testid="visit-editor-start"]')).to be_present
     expect(editor.at_css('form [data-testid="visit-editor-end"]')).to be_present
-    expect(editor.to_html.index('visit-place-search')).to be < editor.to_html.index('visit-editor__foot')
+    expect(editor.to_html.index('visit-editor-end')).to be < editor.to_html.index('visit-place-search')
     expect(editor.at_css('.visit-editor__foot').css('[data-testid]').map { |node| node['data-testid'] }).to eq(
       %w[visit-delete visit-confirm visit-editor-save]
     )

@@ -418,6 +418,32 @@ RSpec.describe 'Api::V1::Visits', type: :request do
         expect(visit.reload.status).to eq('confirmed')
       end
 
+      it 'recalculates duration and locks times without confirming on a time-only edit' do
+        visit.update!(
+          started_at: Time.zone.parse('2026-05-15 10:00:00 UTC'),
+          ended_at: Time.zone.parse('2026-05-15 11:00:00 UTC'),
+          duration: 60,
+          status: :suggested
+        )
+
+        put "/api/v1/visits/#{visit.id}",
+            params: {
+              visit: {
+                started_at: '2026-05-15T10:00:00Z',
+                ended_at: '2026-05-15T12:30:00Z'
+              }
+            },
+            headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(visit.reload).to have_attributes(
+          status: 'suggested',
+          times_locked: true,
+          duration: 150
+        )
+        expect(response.parsed_body['duration']).to eq(150)
+      end
+
       it 'keeps an explicitly requested status' do
         put "/api/v1/visits/#{visit.id}",
             params: { visit: { name: 'New name', status: 'declined' } },

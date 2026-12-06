@@ -1,10 +1,10 @@
 import { visitTimePreview } from "maps_maplibre/utils/visit_time_preview"
 import BaseController from "./base_controller"
 
-// Toggles a visit row's inline editor (rename / re-attach place / delete).
+// Toggles a visit row's inline editor (rename / re-attach place / times / delete).
 // The place search opens together with the panel so nearby candidates are
-// visible without another click. Start and end only preview map points;
-// they are not fields on the save form.
+// visible without another click. Start and end preview map points and are
+// submitted with Save so the server stores the clock (F30).
 export default class extends BaseController {
   static targets = ["panel", "button", "startTime", "endTime"]
 

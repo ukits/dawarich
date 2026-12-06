@@ -261,17 +261,17 @@ class Api::V1::VisitsController < ApiController
   end
 
   def update_visit(visit, attributes: visit_params.to_h)
-    attributes = attributes.except('latitude', 'longitude')
+    attributes = attributes.stringify_keys.except('latitude', 'longitude')
     attributes['area_id'] = nil if attributes['place_id'].present?
     attributes['name'] = attributes['name'].presence if attributes.key?('name')
     attributes.delete('name') if visit.name.blank? && attributes['name'] == visit.display_name
     attributes['name'] = nil if attributes['place_id'].present? && attributes['name'].present? &&
                                 attributes['name'] == visit.place&.name
     user_provided_name = attributes['name'].present?
-    # Editing a suggested visit is an assertion that it happened — mirror the
-    # web controller and confirm it unless the request set a status itself,
-    # so the edit survives re-detection.
-    attributes['status'] = 'confirmed' if visit.suggested? && attributes['status'].blank?
+    attributes = visit.apply_user_time_lock(attributes)
+    # Non-time edits of a suggested visit assert that it happened. Time-only
+    # changes lock the clock without flipping status (F30).
+    attributes['status'] = 'confirmed' if visit.should_auto_confirm_from?(attributes)
 
     visit.clear_echoed_name if attributes['place_id'].present? && !user_provided_name
     visit.assign_attributes(attributes)

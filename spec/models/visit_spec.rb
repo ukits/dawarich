@@ -83,7 +83,6 @@ RSpec.describe Visit, type: :model do
     end
   end
 
-
   describe 'duration recalculation' do
     let(:user) { create(:user) }
 

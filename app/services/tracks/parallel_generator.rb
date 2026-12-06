@@ -26,6 +26,9 @@ class Tracks::ParallelGenerator
     if mode.in?(%i[bulk daily]) && !untracked_only
       Tracks::PerUserLock.with_user_lock(user.id) do
         Visits::ManualBoundary.realign_range!(user, start_at: start_at, end_at: end_at)
+        # realign_range never moves visit clocks; only repair stale duration
+        # minutes so timeline length matches started_at/ended_at (F28).
+        Visits::DurationRecalculator.call(user: user, start_at: start_at, end_at: end_at)
         clean_existing_tracks
       end
     end

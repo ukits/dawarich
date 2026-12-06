@@ -280,6 +280,13 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-07 — F31 Visit 수정 레이어 액션 위치
+
+- Delete·Confirm·Save를 Name 행 위(편집 패널 상단)로 옮긴다
+- Name / Start time / End time / place search를 세로로 정렬한다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -297,4 +304,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-07 (F30 Visit 사용자 시각 잠금)*
+*마지막 갱신: 2026-12-07 (F31 Visit 수정 레이어 액션 위치)*

@@ -102,6 +102,7 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | F28 | Visit duration 재계산 | `started_at`/`ended_at` 변경 시 `duration`(분) 항상 재계산. 불일치 백필 rake(`visits:recalculate_duration`, DRY_RUN). Track bulk/daily rebuild(`ParallelGenerator`)에서도 시계는 유지하고 창 안 Visit의 duration만 보정 | `유지 중` | `Visit`, `Visits::DurationRecalculator`, `lib/tasks/visits_duration.rake`, `Tracks::ParallelGenerator` | — / — |
 | F29 | Visit soft-delete 유지 | 사용자 삭제 tombstone은 수동 복원 전 자동 복원·동일 구간 재생성 금지. `Visits::Create` 자동 revive 제거. `DwellSweep` 락에 Persister와 같은 non-`machine_detected` 앵커(tombstone 포함) | `유지 중` | `visits/create`, `detection/dwell_sweep` | — / — |
 | F30 | Visit 사용자 시각 잠금 | 수정 레이어·API로 바꾼 시각 유지. `times_locked`면 감지/`machine_detected`에서 제외·ManualBoundary 락. 시각만 변경 시 confirmed로 바꾸지 않음. 상태는 사용자 지정 유지 | `유지 중` | `_visit_entry`, `visit_editor_controller`, `Visit`, controllers, Persister/`machine_detected` | — / — |
+| F31 | Visit 수정 레이어 액션 위치 | Delete·Confirm·Save를 Name 행 위(패널 상단)에 둔다. Name → Start → End → place search를 세로 스택으로 맞춘다 | `유지 중` | `_visit_entry`, `maps_maplibre_timeline_feed.css` | — / — |
 
 ### 도메인 메모 (F16–F19)
 

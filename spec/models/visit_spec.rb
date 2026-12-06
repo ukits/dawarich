@@ -83,6 +83,29 @@ RSpec.describe Visit, type: :model do
     end
   end
 
+
+  describe 'duration recalculation' do
+    let(:user) { create(:user) }
+
+    it 'recalculates duration in minutes when started_at or ended_at change' do
+      visit = create(:visit, user: user,
+                             started_at: Time.zone.parse('2026-05-15 10:00:00 UTC'),
+                             ended_at: Time.zone.parse('2026-05-15 11:00:00 UTC'),
+                             duration: 60)
+
+      visit.update!(ended_at: Time.zone.parse('2026-05-15 12:30:00 UTC'))
+
+      expect(visit.reload.duration).to eq(150)
+    end
+
+    it 'does not persist when ended_at is not after started_at' do
+      visit = create(:visit, user: user, duration: 60)
+
+      expect(visit.update(ended_at: visit.started_at)).to be(false)
+      expect(visit.reload.duration).to eq(60)
+    end
+  end
+
   describe 'soft deletion' do
     include ActiveJob::TestHelper
 

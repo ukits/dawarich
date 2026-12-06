@@ -52,6 +52,18 @@ RSpec.describe Tracks::ParallelGenerator do
     let!(:point2) { create(:point, user: user, timestamp: 1.day.ago.to_i) }
 
     context 'with successful execution' do
+      it 'repairs stale visit duration minutes without moving visit clocks' do
+        started = 2.days.ago.change(usec: 0)
+        visit = create(:visit, user: user, started_at: started, ended_at: started + 1.hour, duration: 60)
+        visit.update_columns(duration: 999)
+        started_at = visit.started_at
+        ended_at = visit.ended_at
+
+        described_class.new(user, start_at: started - 1.hour, end_at: started + 2.hours, mode: :bulk).call
+
+        expect(visit.reload).to have_attributes(duration: 60, started_at:, ended_at:)
+      end
+
       it 'returns a session manager' do
         result = generator.call
 

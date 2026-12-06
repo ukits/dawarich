@@ -24,6 +24,7 @@ class Visit < ApplicationRecord
   after_commit :bust_timeline_month_summary_cache, unless: -> { demo? && previously_new_record? }
   before_destroy :restore_jumped_points
   after_commit :sync_tracks_after_visit_change, on: %i[create update]
+  before_validation :recalculate_duration, if: :times_changed_for_duration?
 
   validates :started_at, :ended_at, :duration, :status, presence: true
 
@@ -68,6 +69,12 @@ class Visit < ApplicationRecord
 
   def soft_deleted?
     deleted_at.present?
+  end
+
+  def self.expected_duration_minutes(started_at, ended_at)
+    return nil if started_at.blank? || ended_at.blank?
+
+    ((ended_at - started_at) / 60).to_i
   end
 
   def confidence_band
@@ -141,6 +148,18 @@ class Visit < ApplicationRecord
   end
 
   private
+
+  def times_changed_for_duration?
+    return false if started_at.blank? || ended_at.blank?
+
+    will_save_change_to_started_at? || will_save_change_to_ended_at? || duration.blank?
+  end
+
+  # Minutes, matching Visits::Create. Detection and merge may still set
+  # duration explicitly; this keeps API/web updates consistent.
+  def recalculate_duration
+    self.duration = self.class.expected_duration_minutes(started_at, ended_at)
+  end
 
   def center_from_points
     return [0, 0] if points.empty?

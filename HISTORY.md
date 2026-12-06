@@ -270,6 +270,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-07 — F28 Visit duration 재계산
+
+- `started_at`/`ended_at`이 바뀌면 `duration`(분)을 다시 계산한다
+- `visits:recalculate_duration` rake(DRY_RUN 기본)로 불일치 행을 고친다
+- Track bulk/daily rebuild는 시계를 건드리지 않고 duration만 보정한다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -287,4 +295,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-01 (F21 탐험·업적 전체 재계산은 하루 1회, 서울 00:10. F26 inferred cycling 오분류 보정)*
+*마지막 갱신: 2026-12-07 (F28 Visit duration 재계산)*

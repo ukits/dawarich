@@ -137,8 +137,10 @@ class VisitsController < ApplicationController
       @affected_started_at << new_started_at if new_started_at
     end
 
-    if params_to_update[:place_id].present?
-      update_visit_label_from_place(params_to_update[:place_id])
+    params_to_update = @visit.apply_user_time_lock(params_to_update)
+
+    if params_to_update['place_id'].present? || params_to_update[:place_id].present?
+      update_visit_label_from_place(params_to_update['place_id'] || params_to_update[:place_id])
     elsif confirming_suggested_visit?(params_to_update)
       # Only auto-pick from the visit's first suggested place when the
       # user did NOT explicitly select one — otherwise we'd overwrite the
@@ -146,9 +148,9 @@ class VisitsController < ApplicationController
       auto_name_on_confirm
     end
 
-    # Editing a suggested visit is an assertion that it happened — confirm
-    # it silently unless the request set a status itself (e.g. decline).
-    params_to_update[:status] = 'confirmed' if @visit.suggested? && params_to_update[:status].blank?
+    # Non-time edits of a suggested visit assert that it happened. Changing
+    # only the clock locks times without flipping status (F30).
+    params_to_update['status'] = 'confirmed' if @visit.should_auto_confirm_from?(params_to_update)
 
     if @visit.update(params_to_update)
       @visit.adopt! unless @visit.status == 'declined'
@@ -321,7 +323,8 @@ class VisitsController < ApplicationController
   end
 
   def confirming_suggested_visit?(params_to_update = visit_params)
-    params_to_update[:status] == 'confirmed' && @visit.suggested? && params_to_update[:name].blank?
+    attrs = params_to_update.stringify_keys
+    attrs['status'] == 'confirmed' && @visit.suggested? && attrs['name'].blank?
   end
 
   def auto_name_on_confirm

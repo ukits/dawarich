@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# A manual visit keeps the times the user stored. Confirmed visits are manual.
-# Editing a suggested visit's times confirms it, so the same rule covers a
-# visit whose clock the user changed.
+# A manual visit keeps the times the user stored. Confirmed visits and visits
+# whose clock the user locked (times_locked) are manual overlays.
 #
 # Recalculation does not move started_at or ended_at. It only puts points
 # inside that window on the visit and leaves the points outside for tracks.
@@ -38,7 +37,8 @@ class Visits::ManualBoundary
   end
 
   def self.overlapping(user, start_at, end_at)
-    scope = user.visits.active.confirmed
+    scope = user.visits.active.where('status = :confirmed OR times_locked = TRUE',
+                                     confirmed: Visit.statuses[:confirmed])
     return scope.order(:started_at) if start_at.nil? && end_at.nil?
 
     from = start_at || Time.zone.at(0)
@@ -77,7 +77,7 @@ class Visits::ManualBoundary
     scope = Point.where(user_id: visit.user_id, timestamp: range)
     scope = scope.where(timestamp: within) if within
     scope.where(visit_id: [nil, visit.id]).update_all(visit_id: visit.id)
-    return unless visit.confirmed?
+    return unless visit.confirmed? || visit.times_locked?
 
     machine_ids = Visit.machine_detected.where(user_id: visit.user_id).select(:id)
     scope.where(visit_id: machine_ids).update_all(visit_id: visit.id)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_175328) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1074,6 +1074,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.bigint "place_id"
     t.datetime "started_at", null: false
     t.integer "status", default: 0, null: false
+    t.boolean "times_locked", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["area_id"], name: "index_visits_on_area_id"

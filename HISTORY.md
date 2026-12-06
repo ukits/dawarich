@@ -272,6 +272,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-07 — F30 Visit 사용자 시각 잠금
+
+- 수정 레이어 Save가 `started_at`/`ended_at`을 서버에 저장한다
+- `times_locked`로 감지·`machine_detected`·ManualBoundary가 시계를 덮어쓰지 않는다
+- 시각만 바꾸면 suggested를 confirmed로 바꾸지 않는다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -289,4 +297,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-07 (F29 Visit soft-delete 유지)*
+*마지막 갱신: 2026-12-07 (F30 Visit 사용자 시각 잠금)*

@@ -2,6 +2,7 @@
 
 class Visit < ApplicationRecord
   DEFAULT_NAME = 'Unknown Location'
+  USER_TIME_KEYS = %w[started_at ended_at].freeze
 
   include Demoable
   include Notable
@@ -44,10 +45,10 @@ class Visit < ApplicationRecord
     where('visits.started_at <= :to AND (visits.ended_at > :from OR visits.started_at >= :from)', from:, to:)
   }
   # Rows the detector may regenerate wholesale. Everything else — confirmed,
-  # declined, tombstoned, imported, demo-seeded, or annotated with a note —
-  # is user-owned and anchors re-detection.
+  # declined, tombstoned, imported, demo-seeded, times-locked, or annotated
+  # with a note — is user-owned and anchors re-detection.
   scope :machine_detected, lambda {
-    active.where(status: :suggested, import_id: nil, demo: false)
+    active.where(status: :suggested, import_id: nil, demo: false, times_locked: false)
           .where.not(id: Note.where(attachable_type: 'Visit').select(:attachable_id))
   }
 
@@ -69,6 +70,48 @@ class Visit < ApplicationRecord
 
   def soft_deleted?
     deleted_at.present?
+  end
+
+  # True when the payload changes something other than the visit clock.
+  # The timeline Save form always posts name alongside times, so a no-op
+  # name echo must not count as a confirming edit (F30).
+  def should_auto_confirm_from?(attributes)
+    return false unless suggested?
+
+    attrs = attributes.stringify_keys
+    return false if attrs['status'].present?
+
+    if attrs.key?('place_id') && attrs['place_id'].present? && attrs['place_id'].to_s != place_id.to_s
+      return true
+    end
+    return true if attrs.key?('area_id') && attrs['area_id'].present?
+
+    if attrs.key?('name')
+      new_name = attrs['name'].presence
+      return true if new_name != name
+    end
+
+    false
+  end
+
+  # When the user changes started_at/ended_at, lock the clock so detection
+  # cannot rewrite it while leaving status alone.
+  def apply_user_time_lock(attributes)
+    attrs = attributes.stringify_keys
+    changing = false
+
+    if attrs.key?('started_at') && attrs['started_at'].present?
+      parsed = Time.zone.parse(attrs['started_at'].to_s)
+      changing = true if parsed && started_at && parsed.to_i != started_at.to_i
+    end
+
+    if attrs.key?('ended_at') && attrs['ended_at'].present?
+      parsed = Time.zone.parse(attrs['ended_at'].to_s)
+      changing = true if parsed && ended_at && parsed.to_i != ended_at.to_i
+    end
+
+    attrs['times_locked'] = true if changing
+    attrs
   end
 
   def self.expected_duration_minutes(started_at, ended_at)

@@ -2,11 +2,24 @@
   <% if segments.empty? %>
     <p class="text-sm text-base-content/60"><%= t('tracks.segments.index.no_segments_for_this_track_yet') %></p>
   <% else %>
+    <% expand_raw = current_user.safe_settings.timeline_expand_track_segments? %>
     <% display = TrackSegments::DisplayLegs.call(segments) %>
     <%# Wrapper exists so CSS can swap the condensed list for the editable one
         when the disclosure opens. Turbo preserves the destination frame's own
         attributes on load, so the frame's class is not dependable here. %>
-    <% if display %>
+    <% if expand_raw %>
+      <%# F32: no "All segments" disclosure — raw rows always visible; legs CSS hides condensed rows. %>
+      <div class="track-segments track-segments--expanded">
+        <% if display %>
+          <%= render partial: 'tracks/segments/legs', locals: { track: track, display: display } %>
+        <% end %>
+        <div class="segment-rawlist__rows">
+          <% segments.each do |segment| %>
+            <%= render partial: 'tracks/segments/segment_row', locals: { segment: segment } %>
+          <% end %>
+        </div>
+      </div>
+    <% elsif display %>
       <div class="track-segments">
         <%= render partial: 'tracks/segments/legs', locals: { track: track, display: display } %>
         <%# Rows live in their own element so CSS can order them above the

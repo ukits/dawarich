@@ -470,6 +470,21 @@
             </label>
             <p class="text-xs text-base-content/60 mt-1"><%= t('.uncovered_areas_are_drawn_from_dawarich_s_default_tile_server') %></p>
           </div>
+
+          <div class="divider"></div>
+
+          <!-- F32: always expand track segment list in the timeline -->
+          <div class="form-control">
+            <label class="label cursor-pointer justify-start gap-3">
+              <input type="checkbox"
+                     name="timelineExpandTrackSegments"
+                     class="toggle toggle-primary"
+                     <%= 'checked' if current_user.safe_settings.timeline_expand_track_segments? %>
+                     data-action="change->maps--maplibre#toggleTimelineExpandTrackSegments" />
+              <span class="label-text font-medium"><%= t('.timeline_expand_track_segments') %></span>
+            </label>
+            <p class="text-sm text-base-content/60 mt-1"><%= t('.timeline_expand_track_segments_hint') %></p>
+          </div>
             </div>
           </details>
 

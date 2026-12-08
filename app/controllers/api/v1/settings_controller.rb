@@ -87,7 +87,7 @@ class Api::V1::SettingsController < ApiController
       :immich_url, :immich_api_key, :photoprism_url, :photoprism_api_key,
       :speed_colored_routes, :speed_color_scale, :fog_of_war_threshold, :fog_of_war_mode,
       :maps_v2_style, :maps_maplibre_style, :maps_maplibre_tiles_url,
-      :maps_maplibre_tiles_fallback, :globe_projection,
+      :maps_maplibre_tiles_fallback, :globe_projection, :timeline_expand_track_segments,
       :min_minutes_spent_in_city,
       :gps_filtering_enabled, :gps_accuracy_filter_enabled, :gps_accuracy_threshold,
       :point_dragging_enabled, :points_tiled_rendering,

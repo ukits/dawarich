@@ -1293,10 +1293,24 @@
    happens not to condense anything — no stationary rows, no short runs, all
    confident — the two lists are the same segments twice over.
    The ribbon deliberately survives: it indexes both views.
-   Without :has() support both lists show, which is the previous behaviour. */
+   Without :has() support both lists show, which is the previous behaviour.
+   F32 --expanded skips the disclosure and keeps the same swap. */
 .track-segments:has(.segment-rawlist[open]) .segment-leg,
-.track-segments:has(.segment-rawlist[open]) .segment-stop {
+.track-segments:has(.segment-rawlist[open]) .segment-stop,
+.track-segments--expanded .segment-leg,
+.track-segments--expanded .segment-stop {
   display: none;
+}
+
+/* F32: match timeline body (~11.2px) for raw rows + mode combo label. */
+.track-segments--expanded .segment-row {
+  font-size: 0.7rem; /* 11.2px at 16px root */
+  line-height: 1.35;
+}
+
+.track-segments--expanded .segment-row label,
+.track-segments--expanded .segment-row .text-xs {
+  font-size: inherit;
 }
 
 /* The toggle stays anchored at the bottom of the card in both states: the

@@ -73,7 +73,8 @@ RSpec.describe Users::SafeSettings do
             visit_min_duration_minutes: 5,
             point_dragging_enabled: false,
             family_enabled: true,
-            achievements_enabled: true
+            achievements_enabled: true,
+            timeline_expand_track_segments: false
           }
         )
       end
@@ -242,10 +243,22 @@ RSpec.describe Users::SafeSettings do
             visit_min_duration_minutes: 5,
             point_dragging_enabled: false,
             family_enabled: true,
-            achievements_enabled: true
+            achievements_enabled: true,
+            timeline_expand_track_segments: false
           }
         )
       end
+    end
+  end
+
+  describe '#timeline_expand_track_segments?' do
+    it 'defaults to false' do
+      expect(described_class.new({}).timeline_expand_track_segments?).to be false
+    end
+
+    it 'casts truthy stored values' do
+      expect(described_class.new({ 'timeline_expand_track_segments' => true }).timeline_expand_track_segments?).to be true
+      expect(described_class.new({ 'timeline_expand_track_segments' => 'true' }).timeline_expand_track_segments?).to be true
     end
   end
 

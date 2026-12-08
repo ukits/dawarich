@@ -69,6 +69,7 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | F05 | 시간 표시 `YYYY-MM-DD hh:mm:ss` | 일시 포맷 통일 | `업스트림에 맡김` @1.18.0 | Settings date/time prefs | `38443a4`… / — (검증) |
 | F06 | 달력 일요일 시작 | week start = Sunday | `업스트림에 맡김` @1.18.0 | Settings `first_day_of_week` | `050850e` / — (검증) |
 | F07 | Route 구간 시작·끝 시간 | 구간 열에 시각 표시 | `그대로 반영` | tracks/segments views·helpers | `108ac89` / `639724a` → 1.22: 6b1c59f32 |
+| F32 | Track 구간 항상 펼침 | 설정 `timeline_expand_track_segments`(기본 false). ON이면 「모든 구간」 disclosure 없이 raw 세그먼트를 펼치고, 구간·탈것 글자를 ~11.2px로 맞춤. Appearance 맨 하단 | `유지 중` | `_settings_panel`, `_list.html.erb`, `SafeSettings`, timeline CSS, settings JS | — / — |
 
 ### Places
 

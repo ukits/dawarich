@@ -34,6 +34,7 @@ const BOOLEAN_SETTINGS = [
   "speedColoredRoutes",
   "liveMapEnabled",
   "tilesFallback",
+  "timelineExpandTrackSegments",
 ]
 
 export const BACKEND_SETTINGS_MAP = {
@@ -50,6 +51,7 @@ export const BACKEND_SETTINGS_MAP = {
   fogOfWarThreshold: "fog_of_war_threshold",
   fogOfWarMode: "fog_of_war_mode",
   globeProjection: "globe_projection",
+  timelineExpandTrackSegments: "timeline_expand_track_segments",
   speedColoredRoutes: "speed_colored_routes",
   speedColorScale: "speed_color_scale",
   metersBetweenRoutes: "meters_between_routes",
@@ -263,12 +265,9 @@ export class SettingsManager {
             } else if (
               frontendKey === "cyclingCorrectionEnabled" ||
               frontendKey === "globeProjection" ||
-              frontendKey === "speedColoredRoutes"
-            ) {
-              value = Boolean(value)
-            } else if (frontendKey === "liveMapEnabled") {
-              value = Boolean(value)
-            } else if (
+              frontendKey === "speedColoredRoutes" ||
+              frontendKey === "timelineExpandTrackSegments" ||
+              frontendKey === "liveMapEnabled" ||
               frontendKey === "pointDraggingEnabled" ||
               frontendKey === "splitTracksAtMidnight"
             ) {

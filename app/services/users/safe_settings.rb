@@ -99,7 +99,9 @@ class Users::SafeSettings
     'cycling_max_segment_speed_kmh' => 30,
     'cycling_context_max_speed_kmh' => 35,
     'cycling_context_distance_m' => 2000,
-    'cycling_context_break_stop_s' => 300
+    'cycling_context_break_stop_s' => 300,
+    # Timeline Track: skip "All segments" disclosure and show raw rows.
+    'timeline_expand_track_segments' => false
   }.freeze
 
   CYCLING_CORRECTION_RANGES = {
@@ -116,6 +118,7 @@ class Users::SafeSettings
     maps_maplibre_tiles_fallback track_color enabled_map_layers places_tag_filters
     globe_projection speed_colored_routes speed_color_scale point_radius place_radius
     fog_of_war_mode fog_of_war_meters fog_of_war_threshold
+    timeline_expand_track_segments
     maps.hidden_tile_categories maps.disabled_poi_groups
   ].freeze
 
@@ -180,7 +183,8 @@ class Users::SafeSettings
       visit_min_duration_minutes: visit_min_duration_minutes,
       point_dragging_enabled: point_dragging_enabled?,
       family_enabled: feature_enabled?('family'),
-      achievements_enabled: feature_enabled?('achievements')
+      achievements_enabled: feature_enabled?('achievements'),
+      timeline_expand_track_segments: timeline_expand_track_segments?
     }
   end
 
@@ -383,6 +387,10 @@ class Users::SafeSettings
 
   def globe_projection
     ActiveModel::Type::Boolean.new.cast(settings['globe_projection'])
+  end
+
+  def timeline_expand_track_segments?
+    ActiveModel::Type::Boolean.new.cast(settings['timeline_expand_track_segments']) == true
   end
 
   def monthly_digest_emails_enabled?

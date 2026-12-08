@@ -301,6 +301,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-08 — F32 Track 구간 항상 펼침
+
+- 설정 → 모양 하단에 `timeline_expand_track_segments`(기본 OFF)
+- ON이면 Track의 「모든 구간」 disclosure를 없애고 raw 세그먼트 목록을 바로 보여 준다
+- 구간·탈것 콤보 글자를 타임라인 본문(~11.2px)에 맞춘다
+
+---
+
 ## 문서 갱신 방법
 
 새 커밋을 push한 뒤:
@@ -318,4 +326,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-07 (F31 Visit 수정 레이어 액션 위치; F21·F26 소급 기록)*
+*마지막 갱신: 2026-12-08 (F32 Track 구간 항상 펼침)*

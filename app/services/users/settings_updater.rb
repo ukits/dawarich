@@ -88,7 +88,9 @@ module Users
     # so an API update from the map panel can't clobber other keys.
     def normalized_cycling_value(key, value)
       name = key.to_s
-      return ActiveModel::Type::Boolean.new.cast(value) if name == 'cycling_correction_enabled'
+      if name == 'cycling_correction_enabled' || name == 'timeline_expand_track_segments'
+        return ActiveModel::Type::Boolean.new.cast(value)
+      end
 
       range = SafeSettings::CYCLING_CORRECTION_RANGES[name]
       return value unless range

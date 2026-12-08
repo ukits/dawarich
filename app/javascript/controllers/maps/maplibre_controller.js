@@ -1374,6 +1374,9 @@ export default class extends Controller {
   toggleGlobe(event) {
     return this.settingsController.toggleGlobe(event)
   }
+  toggleTimelineExpandTrackSegments(event) {
+    return this.settingsController.toggleTimelineExpandTrackSegments(event)
+  }
   markTransportationSettingsDirty(event) {
     return this.settingsController.markTransportationSettingsDirty(event)
   }

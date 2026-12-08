@@ -201,6 +201,14 @@ export class SettingsController {
         : this.settings.globeProjection || false
     }
 
+    const expandSegmentsToggle = controller.element.querySelector(
+      'input[name="timelineExpandTrackSegments"]',
+    )
+    if (expandSegmentsToggle) {
+      expandSegmentsToggle.checked =
+        this.settings.timelineExpandTrackSegments === true
+    }
+
     // Sync fog of war mode radio
     const fogModeInput = controller.element.querySelector(
       `input[name="fogOfWarMode"][value="${this.settings.fogOfWarMode}"]`,
@@ -887,6 +895,18 @@ export class SettingsController {
     if (confirm(translate("settings.confirm_globe_reload"))) {
       window.location.reload()
     }
+  }
+
+  /** F32: persist expand preference and refresh open track segment frames. */
+  async toggleTimelineExpandTrackSegments(event) {
+    const enabled = event.target.checked
+    await SettingsManager.updateSetting("timelineExpandTrackSegments", enabled)
+
+    document
+      .querySelectorAll('turbo-frame.track-segments-list')
+      .forEach((frame) => {
+        if (typeof frame.reload === "function") frame.reload()
+      })
   }
 
   /**

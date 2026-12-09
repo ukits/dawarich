@@ -1478,6 +1478,7 @@ ko:
       address: '주소:'
     index:
       all_imports: 모든 가져오기
+      orphans_only: 고아만
       export: 내보내기
       geojson: GeoJSON
       gpx: GPX

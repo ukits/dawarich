@@ -1446,6 +1446,7 @@ en:
       point_id: ID
       visit_id: Visit ID
       track_id: Track ID
+      orphans_only: Orphans only
       altitude: Alt
       export: Export
       geojson: GeoJSON

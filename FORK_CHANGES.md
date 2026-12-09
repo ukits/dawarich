@@ -84,7 +84,7 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | ID | 제목 | 의도 | 상태 | 주요 경로 (힌트) | 원본 / 이식 |
 |----|------|------|------|------------------|-------------|
 | F11 | Tools Delete에 선택 기간 표시 | 삭제 전 구간 확인 | `고쳐 반영` | selected_points_layer, tools UI | `56adc8e` / `6b1e381` → 1.22: 6f4fd06da |
-| F12 | Points 목록 컬럼·필터 | ID / Visit·Track / 고도 / 필터 | `고쳐 반영` | `points#index`, `_point` | `e9111da` / `a2c21d5` → 1.22: c94befc3e |
+| F12 | Points 목록 컬럼·필터 | ID / Visit·Track / 고도 / 필터. 추가: `orphan` 체크박스로 visit_id·track_id 모두 nil인 고아 Point만 | `고쳐 반영` | `points#index`, `_point` | `e9111da` / `a2c21d5` → 1.22: c94befc3e |
 
 ### Visits · Track (핵심 도메인)
 

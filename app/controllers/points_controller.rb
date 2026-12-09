@@ -12,6 +12,8 @@ class PointsController < ApplicationController
             .where(timestamp: start_at..end_at)
     scope = scope.where(visit_id: params[:visit_id]) if params[:visit_id].present?
     scope = scope.where(track_id: params[:track_id]) if params[:track_id].present?
+    # F12: points with neither visit nor track — leftovers after visit/track ownership.
+    scope = scope.where(visit_id: nil, track_id: nil) if orphan_filter?
 
     @points = scope
               .order(timestamp: order_by)
@@ -90,9 +92,13 @@ class PointsController < ApplicationController
     params[:order_by] || 'desc'
   end
 
+  def orphan_filter?
+    ActiveModel::Type::Boolean.new.cast(params[:orphan])
+  end
+
   def preserved_params
     params.to_enum.to_h.with_indifferent_access.slice(
-      :start_at, :end_at, :order_by, :import_id, :visit_id, :track_id
+      :start_at, :end_at, :order_by, :import_id, :visit_id, :track_id, :orphan
     )
   end
 end

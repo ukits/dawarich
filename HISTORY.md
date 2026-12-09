@@ -309,9 +309,10 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
-## 2026-12-09 — F19 orphan attach 가드
+## 2026-12-09 — F19 orphan attach 가드 · F12 고아 필터
 
 - **F19:** `attach_orphan_track_points` / `OrphanPointAttacher`가 visit 사이·`minutes_between_routes` 초과 갭으로 싱글톤을 붙이지 않음 → track `start_at`이 방문 너머로 늘어나지 않음
+- **F12:** Points 목록에 `orphan` 필터 (visit_id·track_id 모두 nil)
 
 ---
 
@@ -332,4 +333,4 @@ git show --stat <commit-hash>
 
 ---
 
-*마지막 갱신: 2026-12-09 (F19 orphan attach 가드)*
+*마지막 갱신: 2026-12-09 (F19 orphan 가드 · F12 고아 필터)*

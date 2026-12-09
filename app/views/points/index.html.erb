@@ -27,6 +27,12 @@
           <%= f.label :track_id, t('.track_id'), class: "text-xs font-medium text-base-content/60 mb-1 block" %>
           <%= f.number_field :track_id, value: params[:track_id], min: 1, class: "input input-bordered input-sm w-full" %>
         </div>
+        <div class="flex-none">
+          <label class="label cursor-pointer gap-2 justify-start px-0 pt-5">
+            <%= f.check_box :orphan, { checked: ActiveModel::Type::Boolean.new.cast(params[:orphan]), class: "checkbox checkbox-sm" }, "true", "false" %>
+            <span class="label-text text-xs font-medium text-base-content/60"><%= t('.orphans_only') %></span>
+          </label>
+        </div>
         <%= f.submit t('.search'), class: "btn btn-primary btn-sm" %>
       </div>
     <% end %>
@@ -93,7 +99,7 @@
               <th class="px-3 py-2.5 text-xs font-medium text-base-content/60 w-3/12"><%= t('.coordinates') %></th>
               <th class="px-3 py-2.5 text-xs font-medium text-base-content/60 w-3/12">
                 <% next_order = params[:order_by] == 'asc' ? 'desc' : 'asc' %>
-                <%= link_to points_path(order_by: next_order, import_id: params[:import_id], start_at: params[:start_at], end_at: params[:end_at], visit_id: params[:visit_id], track_id: params[:track_id]),
+                <%= link_to points_path(order_by: next_order, import_id: params[:import_id], start_at: params[:start_at], end_at: params[:end_at], visit_id: params[:visit_id], track_id: params[:track_id], orphan: params[:orphan]),
                     class: "inline-flex items-center gap-1 link link-hover font-medium" do %>
                   <%= t('.recorded_at') %>
                   <%= icon(params[:order_by] == 'asc' ? 'chevron-up' : 'chevron-down', class: 'w-4 h-4 inline-block') %>

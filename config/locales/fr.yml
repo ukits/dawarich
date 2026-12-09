@@ -2180,6 +2180,7 @@ fr:
       point_id: ID
       visit_id: ID visite
       track_id: ID track
+      orphans_only: Orphelins seulement
       altitude: Alt
       export: Exporter
       geojson: GeoJSON

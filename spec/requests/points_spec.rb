@@ -52,7 +52,8 @@ RSpec.describe '/points', type: :request do
 
         get points_url
 
-        expect(response.body).to include('(Alt: 42)')
+        # altitude_decimal may render as 42.0 when that column is present
+        expect(response.body).to match(/\(Alt: 42(?:\.0)?\)/)
         expect(response.body).to match(%r{>\s*#{visit.id}\s*</td>\s*<td[^>]*>\s*#{track.id}\s*</td>}m)
       end
 
@@ -69,6 +70,22 @@ RSpec.describe '/points', type: :request do
         expect(response).to be_successful
         expect(response.body).to include('11.000000, 22.000000')
         expect(response.body).not_to include('99.000000, 88.000000')
+      end
+
+      it 'filters orphans with neither visit_id nor track_id' do
+        visit = create(:visit, user:)
+        track = create(:track, user:)
+        create(:point, user:, visit:, track:, latitude: 11.0, longitude: 22.0,
+                       lonlat: 'POINT(22.0 11.0)', timestamp: 1.day.ago.to_i)
+        create(:point, user:, latitude: 33.0, longitude: 44.0, lonlat: 'POINT(44.0 33.0)',
+                       timestamp: 2.days.ago.to_i)
+
+        get points_url, params: { orphan: true }
+
+        expect(response).to be_successful
+        expect(response.body).to include('33.000000, 44.000000')
+        expect(response.body).not_to include('11.000000, 22.000000')
+        expect(response.body).to include('Orphans only').or include(I18n.t('points.index.orphans_only'))
       end
 
       it 'renders the page-entry summary in French without missing translations' do
@@ -215,6 +232,13 @@ RSpec.describe '/points', type: :request do
              params: { point_ids: [point1.id], visit_id: '99', track_id: '42' }
 
       expect(response).to redirect_to(points_url(visit_id: '99', track_id: '42'))
+    end
+
+    it 'preserves the orphan filter' do
+      delete bulk_destroy_points_url,
+             params: { point_ids: [point1.id], orphan: 'true' }
+
+      expect(response).to redirect_to(points_url(orphan: 'true'))
     end
 
     context 'when no points are selected' do

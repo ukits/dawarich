@@ -95,7 +95,9 @@ module Tracks::Segmentation
   end
 
   # A single free fix cannot be its own linestring. Hang it on the nearest
-  # track so it is not left out of both a visit and a track.
+  # track so it is not left out of both a visit and a track — but never across
+  # an intervening visit or a gap larger than minutes_between_routes (F19).
+  # Refused orphans stay track_id nil; we do not mint 1-point tracks for them.
   def attach_orphan_track_points(points, segments, stationary_breaks)
     return if segments.empty?
 
@@ -104,7 +106,31 @@ module Tracks::Segmentation
       next if track_excluded?(point) || stationary_breaks.include?(index) || assigned.include?(point)
 
       target = segments.min_by { |segment| (segment.first.timestamp - point.timestamp).abs }
+      next unless orphan_attachable?(point, target, points)
+
       point.timestamp < target.first.timestamp ? target.unshift(point) : target.push(point)
+    end
+  end
+
+  def orphan_attachable?(point, segment, all_points)
+    edge = point.timestamp < segment.first.timestamp ? segment.first : segment.last
+    gap_start, gap_end = [point.timestamp.to_i, edge.timestamp.to_i].minmax
+    return false if (gap_end - gap_start) > (time_threshold_minutes.to_i * 60)
+    return false if visit_between_timestamps?(all_points, gap_start, gap_end)
+
+    true
+  end
+
+  # Open interval (orphan_ts, segment_edge): a visit sitting between the
+  # singleton and the target must block the glue that would span the stay.
+  def visit_between_timestamps?(all_points, gap_start, gap_end)
+    return false if gap_end <= gap_start
+
+    all_points.any? do |candidate|
+      next false unless point_in_visit?(candidate)
+
+      ts = candidate.timestamp.to_i
+      ts > gap_start && ts < gap_end
     end
   end
 

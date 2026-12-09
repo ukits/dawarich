@@ -44,6 +44,19 @@ RSpec.describe Tracks::OrphanPointAttacher do
     expect(far.reload.track_id).to be_nil
   end
 
+  it 'leaves an orphan untracked when a visit sits between it and the neighbour' do
+    track = track_with(0, 10)
+    create(:point, user: user, tracker_id: 'phone', anomaly: false, visit_id: create(:visit, user: user).id,
+                   timestamp: anchor + (12 * 60), lonlat: 'POINT(-139.988 -40)')
+    orphan = point_at(15)
+    segment = Point.where(user: user).order(:timestamp).to_a
+
+    described_class.new(user, [orphan], segment).call
+
+    expect(orphan.reload.track_id).to be_nil
+    expect(track.points.count).to eq(2)
+  end
+
   it 'keeps attaching to other tracks when refreshing one track fails' do
     failing = track_with(0, 10)
     healthy = track_with(120, 130)

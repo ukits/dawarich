@@ -140,5 +140,90 @@ lonlat: 'POINT(1.1 1.1)')
 
       expect(segments).to eq([before, after])
     end
+
+    it 'keeps free points on the same side of a visit with their adjacent segment' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      before = [
+        build(:point, timestamp: base_time + 10.minutes.to_i, lonlat: 'POINT(-139.998 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 15.minutes.to_i, lonlat: 'POINT(-139.996 -40.0)', visit_id: nil)
+      ]
+      visit_points = [
+        build(:point, timestamp: base_time + 30.minutes.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: 7)
+      ]
+      after = [
+        build(:point, timestamp: base_time + 40.minutes.to_i, lonlat: 'POINT(-139.994 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 45.minutes.to_i, lonlat: 'POINT(-139.992 -40.0)', visit_id: nil)
+      ]
+
+      segments = segmenter.send(:split_points_into_segments_geocoder, [orphan] + before + visit_points + after)
+
+      expect(segments).to eq([[orphan] + before, after])
+    end
+
+    it 'refuses to attach an orphan across an intervening visit' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      visit_points = [
+        build(:point, timestamp: base_time + 10.minutes.to_i, lonlat: 'POINT(-139.997 -40.0)', visit_id: 42),
+        build(:point, timestamp: base_time + 15.minutes.to_i, lonlat: 'POINT(-139.997 -40.0)', visit_id: 42)
+      ]
+      after = [
+        build(:point, timestamp: base_time + 20.minutes.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 25.minutes.to_i, lonlat: 'POINT(-139.993 -40.0)', visit_id: nil)
+      ]
+
+      segments = segmenter.send(:split_points_into_segments_geocoder, [orphan] + visit_points + after)
+
+      expect(segments).to eq([after])
+    end
+
+    it 'refuses to attach an orphan across a gap larger than the route minutes threshold' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      later = [
+        build(:point, timestamp: base_time + 2.hours.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 2.hours.to_i + 5.minutes.to_i, lonlat: 'POINT(-139.993 -40.0)',
+                      visit_id: nil)
+      ]
+
+      segments = segmenter.send(:split_points_into_segments_geocoder, [orphan] + later)
+
+      expect(segments).to eq([later])
+    end
+  end
+
+  describe '#orphan_attachable?' do
+    let(:base_time) { Time.zone.now.to_i }
+
+    it 'allows a nearby orphan on the same side of a visit' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      segment = [
+        build(:point, timestamp: base_time + 10.minutes.to_i, lonlat: 'POINT(-139.998 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 15.minutes.to_i, lonlat: 'POINT(-139.996 -40.0)', visit_id: nil)
+      ]
+      visit = build(:point, timestamp: base_time + 40.minutes.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: 9)
+
+      expect(segmenter.send(:orphan_attachable?, orphan, segment, [orphan] + segment + [visit])).to be true
+    end
+
+    it 'refuses when a visit sits between the orphan and the segment' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      visit = build(:point, timestamp: base_time + 10.minutes.to_i, lonlat: 'POINT(-139.997 -40.0)', visit_id: 9)
+      segment = [
+        build(:point, timestamp: base_time + 20.minutes.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 25.minutes.to_i, lonlat: 'POINT(-139.993 -40.0)', visit_id: nil)
+      ]
+
+      expect(segmenter.send(:orphan_attachable?, orphan, segment, [orphan, visit] + segment)).to be false
+    end
+
+    it 'refuses when the gap exceeds minutes_between_routes' do
+      orphan = build(:point, timestamp: base_time, lonlat: 'POINT(-140.0 -40.0)', visit_id: nil)
+      segment = [
+        build(:point, timestamp: base_time + 2.hours.to_i, lonlat: 'POINT(-139.995 -40.0)', visit_id: nil),
+        build(:point, timestamp: base_time + 2.hours.to_i + 5.minutes.to_i, lonlat: 'POINT(-139.993 -40.0)',
+                      visit_id: nil)
+      ]
+
+      expect(segmenter.send(:orphan_attachable?, orphan, segment, [orphan] + segment)).to be false
+    end
   end
 end

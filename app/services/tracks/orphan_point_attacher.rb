@@ -68,8 +68,20 @@ module Tracks
       return false if point.anomaly? || neighbor.anomaly?
       return false unless point.tracker_id.to_s == track.tracker_id.to_s
       return false unless neighbor.tracker_id.to_s == point.tracker_id.to_s
+      return false if (point.timestamp - neighbor.timestamp).abs >
+                      user.safe_settings.minutes_between_routes.to_i.minutes
+      # Same F19 rule as Segmentation#attach_orphan_track_points: never glue
+      # across a visit that sits between the orphan and the track neighbour.
+      return false if visit_between?(point, neighbor)
 
-      (point.timestamp - neighbor.timestamp).abs <= user.safe_settings.minutes_between_routes.to_i.minutes
+      true
+    end
+
+    def visit_between?(point, neighbor)
+      from, to = [point.timestamp.to_i, neighbor.timestamp.to_i].minmax
+      return false if to <= from
+
+      user.points.where(timestamp: (from + 1)...to).where.not(visit_id: nil).exists?
     end
   end
 end

@@ -40,6 +40,22 @@
             <span class="text-xs opacity-70 mt-1"><%= t('.skip_stops_shorter_than_this_raise_to_ignore_short_drive') %></span>
           </div>
 
+          <div class="form-control mb-4">
+            <%= sf.label :visit_suggestion_place_mode, t('.visit_suggestion_place_mode'), class: 'label-text font-medium' %>
+            <%= sf.select :visit_suggestion_place_mode,
+                          options_for_select(
+                            [
+                              [t('.visit_suggestion_place_mode_all'), 'all'],
+                              [t('.visit_suggestion_place_mode_named_places'), 'named_places'],
+                              [t('.visit_suggestion_place_mode_existing_places_only'), 'existing_places_only']
+                            ],
+                            current_user.safe_settings.visit_suggestion_place_mode
+                          ),
+                          {},
+                          class: 'select select-bordered w-full max-w-md' %>
+            <span class="text-xs opacity-70 mt-1"><%= t('.visit_suggestion_place_mode_hint') %></span>
+          </div>
+
         <% end %>
 
         <div class="card-actions justify-end">

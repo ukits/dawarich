@@ -103,6 +103,21 @@ RSpec.describe Visits::Detection::PlaceAttributor do
     expect(result[:place].name).to eq('Café Central')
   end
 
+  it 'does not mint a place for a POI vote when mode is existing_places_only' do
+    user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'existing_places_only'))
+    points = create_list(:point, 3, user: user, geodata: {
+                           'features' => [{ 'properties' => { 'type' => 'cafe', 'name' => 'Café Central' } }]
+                         })
+
+    result = nil
+    expect do
+      result = described_class.new(user, policy).call(stay(point_ids: points.map(&:id)))
+    end.not_to(change { Place.count })
+
+    expect(result[:place]).to be_nil
+    expect(result[:evidence]).not_to eq(:poi)
+  end
+
   it 'skips the reverse lookup when point geodata already names the stay' do
     points = create_list(:point, 3, user: user, geodata: {
                            'features' => [{ 'properties' => { 'type' => 'cafe', 'name' => 'Café Central' } }]

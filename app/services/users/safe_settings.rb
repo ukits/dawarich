@@ -7,6 +7,7 @@ class Users::SafeSettings
   MAX_MINUTES_BETWEEN_ROUTES = 1440
 
   FOG_OF_WAR_MODES = %w[points hexagons].freeze
+  VISIT_SUGGESTION_PLACE_MODES = %w[all named_places existing_places_only].freeze
 
   # Features a user can switch off in general settings, stored as
   # "<feature>_enabled". A missing key means the feature is on.
@@ -89,6 +90,8 @@ class Users::SafeSettings
     'visit_radius_meters' => 100,
     'visit_min_points' => 3,
     'visit_min_duration_minutes' => 5,
+    # F16 visit-suggestion place policy: all | named_places | existing_places_only
+    'visit_suggestion_place_mode' => 'all',
     'point_dragging_enabled' => false,
     'points_tiled_rendering' => true,
     'family_enabled' => true,
@@ -181,6 +184,7 @@ class Users::SafeSettings
       visit_radius_meters: visit_radius_meters,
       visit_min_points: visit_min_points,
       visit_min_duration_minutes: visit_min_duration_minutes,
+      visit_suggestion_place_mode: visit_suggestion_place_mode,
       point_dragging_enabled: point_dragging_enabled?,
       family_enabled: feature_enabled?('family'),
       achievements_enabled: feature_enabled?('achievements'),
@@ -338,6 +342,22 @@ class Users::SafeSettings
 
   def visits_suggestions_enabled?
     ActiveModel::Type::Boolean.new.cast(settings['visits_suggestions_enabled']) == true
+  end
+
+  # all — current default (Unknown Location / address OK)
+  # named_places — existing Place + reverse-geocode Suggested mint; no Unknown/address
+  # existing_places_only — only stays that match a Place already on the map
+  def visit_suggestion_place_mode
+    value = settings['visit_suggestion_place_mode'].to_s
+    VISIT_SUGGESTION_PLACE_MODES.include?(value) ? value : DEFAULT_VALUES['visit_suggestion_place_mode']
+  end
+
+  def mint_suggested_places_for_visits?
+    visit_suggestion_place_mode != 'existing_places_only'
+  end
+
+  def require_named_place_for_visit_suggestion?
+    visit_suggestion_place_mode != 'all'
   end
 
   def speed_color_scale

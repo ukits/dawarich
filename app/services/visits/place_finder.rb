@@ -16,6 +16,8 @@ module Visits
 
       existing = find_existing_place(lat, lon, visit_data[:suggested_name], visit_data[:external_place_id])
       return existing if existing
+      # F16 existing_places_only: never mint Suggested place placeholders.
+      return unless user.safe_settings.mint_suggested_places_for_visits?
 
       create_default_place(lat, lon, visit_data[:suggested_name])
     end

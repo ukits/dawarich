@@ -73,6 +73,36 @@ RSpec.describe Visits::PlaceFinder do
         .not_to have_enqueued_job(Places::ReattributeSuggestedVisitsJob)
     end
 
+    context 'when visit_suggestion_place_mode is existing_places_only' do
+      before do
+        user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'existing_places_only'))
+      end
+
+      it 'returns nil instead of minting a Suggested place' do
+        expect { described_class.new(user).find_or_create_place(visit_data) }
+          .not_to(change { Place.count })
+        expect(described_class.new(user).find_or_create_place(visit_data)).to be_nil
+      end
+
+      it 'still reuses a matching existing place' do
+        existing = create(:place, user: user, name: Place::DEFAULT_NAME,
+                                  latitude: 52.5126, longitude: 13.4012)
+
+        expect(described_class.new(user).find_or_create_place(visit_data)).to eq(existing)
+      end
+    end
+
+    context 'when visit_suggestion_place_mode is named_places' do
+      before do
+        user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'named_places'))
+      end
+
+      it 'still mints a Suggested place when nothing matches' do
+        expect { described_class.new(user).find_or_create_place(visit_data) }
+          .to change { Place.count }.by(1)
+      end
+    end
+
     context 'when reverse geocoding is disabled' do
       let(:geocoding_configured) { false }
 

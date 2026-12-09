@@ -20,17 +20,33 @@ RSpec.describe 'Settings::Visits', type: :request do
   end
 
   describe 'PATCH /settings/visits' do
-    it 'updates the three permitted keys' do
+    it 'updates the permitted visit-detection keys' do
       patch settings_visits_path, params: {
-        settings: { visit_radius_meters: '75', visit_min_points: '4', visit_min_duration_minutes: '7' }
+        settings: {
+          visit_radius_meters: '75', visit_min_points: '4', visit_min_duration_minutes: '7',
+          visit_suggestion_place_mode: 'named_places'
+        }
       }
       user.reload
       expect(user.safe_settings.visit_radius_meters).to eq(75)
       expect(user.safe_settings.visit_min_points).to eq(4)
       expect(user.safe_settings.visit_min_duration_minutes).to eq(7)
+      expect(user.safe_settings.visit_suggestion_place_mode).to eq('named_places')
     end
 
-    it 'ignores params other than the three permitted keys' do
+    it 'accepts existing_places_only and rejects unknown modes' do
+      patch settings_visits_path, params: {
+        settings: { visit_radius_meters: '100', visit_suggestion_place_mode: 'existing_places_only' }
+      }
+      expect(user.reload.safe_settings.visit_suggestion_place_mode).to eq('existing_places_only')
+
+      patch settings_visits_path, params: {
+        settings: { visit_radius_meters: '100', visit_suggestion_place_mode: 'nope' }
+      }
+      expect(user.reload.safe_settings.visit_suggestion_place_mode).to eq('all')
+    end
+
+    it 'ignores params other than the permitted keys' do
       patch settings_visits_path, params: {
         settings: { visit_radius_meters: '60', admin: 'true', random_key: 'x' }
       }
@@ -41,6 +57,11 @@ RSpec.describe 'Settings::Visits', type: :request do
     it 'redirects on success' do
       patch settings_visits_path, params: { settings: { visit_radius_meters: '60' } }
       expect(response).to redirect_to(settings_visits_path)
+    end
+
+    it 'renders the visit suggestion place mode select' do
+      get settings_visits_path
+      expect(response.body).to include('visit_suggestion_place_mode')
     end
   end
 end

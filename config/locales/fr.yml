@@ -2684,6 +2684,11 @@ fr:
         minimum_points_to_count_as_a_visit: Points minimum pour compter comme une
           visite
         minimum_visit_duration_minutes: Durée minimale d'une visite (minutes)
+        visit_suggestion_place_mode: Noms de lieux pour les visites suggérées
+        visit_suggestion_place_mode_all: Tous les séjours (y compris emplacement inconnu)
+        visit_suggestion_place_mode_named_places: Lieux nommés seulement (existants + géocodage inverse)
+        visit_suggestion_place_mode_existing_places_only: Lieux existants seulement
+        visit_suggestion_place_mode_hint: "Tous — comportement actuel. Lieux nommés — Suggested via géocodage inverse OK, sans emplacement inconnu. Existants seulement — uniquement les lieux déjà sur votre carte."
         save_settings: Enregistrer les paramètres
   share_links:
     hubs:

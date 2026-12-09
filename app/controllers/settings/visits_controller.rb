@@ -16,7 +16,8 @@ class Settings::VisitsController < ApplicationController
 
   def settings_params
     params.require(:settings).permit(:visit_radius_meters, :visit_min_points,
-                                     :visit_min_duration_minutes)
+                                     :visit_min_duration_minutes,
+                                     :visit_suggestion_place_mode)
   end
 
   def coerced_settings_params
@@ -26,6 +27,15 @@ class Settings::VisitsController < ApplicationController
     coerced['visit_min_points']    = raw['visit_min_points'].to_i    if raw.key?('visit_min_points')
     if raw.key?('visit_min_duration_minutes')
       coerced['visit_min_duration_minutes'] = raw['visit_min_duration_minutes'].to_i
+    end
+    if raw.key?('visit_suggestion_place_mode')
+      mode = raw['visit_suggestion_place_mode'].to_s
+      coerced['visit_suggestion_place_mode'] =
+        if Users::SafeSettings::VISIT_SUGGESTION_PLACE_MODES.include?(mode)
+          mode
+        else
+          Users::SafeSettings::DEFAULT_VALUES['visit_suggestion_place_mode']
+        end
     end
     coerced
   end

@@ -119,9 +119,13 @@ module Visits
       # Geocoder / place I/O — deliberately outside the persist transaction.
       def attribute_and_score(stays, points_by_id)
         attributor = PlaceAttributor.new(user, policy)
+        require_place = user.safe_settings.require_named_place_for_visit_suggestion?
 
         stays.each_slice(100).flat_map do |batch|
-          batch.zip(attributor.call_batch(batch)).map do |stay, attribution|
+          batch.zip(attributor.call_batch(batch)).filter_map do |stay, attribution|
+            # F16 named_places / existing_places_only: drop Unknown Location & address-only.
+            next if require_place && attribution[:place].nil?
+
             attributed = stay.merge(attribution)
             attributed.merge(StayScoring.attributes(attributed, points_by_id, policy))
           end

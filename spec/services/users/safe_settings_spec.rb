@@ -71,6 +71,7 @@ RSpec.describe Users::SafeSettings do
             visit_radius_meters: 100,
             visit_min_points: 3,
             visit_min_duration_minutes: 5,
+            visit_suggestion_place_mode: 'all',
             point_dragging_enabled: false,
             family_enabled: true,
             achievements_enabled: true,
@@ -176,6 +177,7 @@ RSpec.describe Users::SafeSettings do
             'visit_radius_meters' => 100,
             'visit_min_points' => 3,
             'visit_min_duration_minutes' => 5,
+            'visit_suggestion_place_mode' => 'all',
             'point_dragging_enabled' => false,
             'points_tiled_rendering' => true,
             'family_enabled' => true,
@@ -184,7 +186,8 @@ RSpec.describe Users::SafeSettings do
             'cycling_max_segment_speed_kmh' => 30,
             'cycling_context_max_speed_kmh' => 35,
             'cycling_context_distance_m' => 2000,
-            'cycling_context_break_stop_s' => 300
+            'cycling_context_break_stop_s' => 300,
+            'timeline_expand_track_segments' => false
           }
         )
       end
@@ -241,6 +244,7 @@ RSpec.describe Users::SafeSettings do
             visit_radius_meters: 100,
             visit_min_points: 3,
             visit_min_duration_minutes: 5,
+            visit_suggestion_place_mode: 'all',
             point_dragging_enabled: false,
             family_enabled: true,
             achievements_enabled: true,
@@ -248,6 +252,31 @@ RSpec.describe Users::SafeSettings do
           }
         )
       end
+    end
+  end
+
+  describe '#visit_suggestion_place_mode' do
+    it 'defaults to all' do
+      expect(described_class.new({}).visit_suggestion_place_mode).to eq('all')
+      expect(described_class.new({}).mint_suggested_places_for_visits?).to be true
+      expect(described_class.new({}).require_named_place_for_visit_suggestion?).to be false
+    end
+
+    it 'accepts named_places and existing_places_only' do
+      named = described_class.new({ 'visit_suggestion_place_mode' => 'named_places' })
+      expect(named.visit_suggestion_place_mode).to eq('named_places')
+      expect(named.mint_suggested_places_for_visits?).to be true
+      expect(named.require_named_place_for_visit_suggestion?).to be true
+
+      existing = described_class.new({ 'visit_suggestion_place_mode' => 'existing_places_only' })
+      expect(existing.visit_suggestion_place_mode).to eq('existing_places_only')
+      expect(existing.mint_suggested_places_for_visits?).to be false
+      expect(existing.require_named_place_for_visit_suggestion?).to be true
+    end
+
+    it 'falls back to all for unknown values' do
+      expect(described_class.new({ 'visit_suggestion_place_mode' => 'nope' }).visit_suggestion_place_mode)
+        .to eq('all')
     end
   end
 
@@ -1134,13 +1163,13 @@ RSpec.describe Users::SafeSettings do
     end
 
     it 'clamps out-of-range thresholds and honors an explicit off switch' do
-      safe_settings = described_class.new(
-        'cycling_correction_enabled' => false,
-        'cycling_max_segment_speed_kmh' => 1,
-        'cycling_context_max_speed_kmh' => 99,
-        'cycling_context_distance_m' => 50,
-        'cycling_context_break_stop_s' => 9_999
-      )
+      safe_settings = described_class.new({
+                                           'cycling_correction_enabled' => false,
+                                           'cycling_max_segment_speed_kmh' => 1,
+                                           'cycling_context_max_speed_kmh' => 99,
+                                           'cycling_context_distance_m' => 50,
+                                           'cycling_context_break_stop_s' => 9_999
+                                         })
 
       expect(safe_settings.cycling_correction_enabled?).to be false
       expect(safe_settings.cycling_max_segment_speed_kmh).to eq(5)

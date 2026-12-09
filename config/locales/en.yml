@@ -1898,6 +1898,11 @@ en:
         visit_radius_meters: Visit radius (meters)
         minimum_points_to_count_as_a_visit: Minimum points to count as a visit
         minimum_visit_duration_minutes: Minimum visit duration (minutes)
+        visit_suggestion_place_mode: Place names for suggested visits
+        visit_suggestion_place_mode_all: All stays (including Unknown location)
+        visit_suggestion_place_mode_named_places: Named places only (existing + reverse-geocoded)
+        visit_suggestion_place_mode_existing_places_only: Existing places only
+        visit_suggestion_place_mode_hint: "All — current default, may show Unknown location. Named places — keep reverse-geocoded Suggested places, skip Unknown/address. Existing only — only stays that match a place already on your map."
         save_settings: Save settings
   share_links:
     hubs:

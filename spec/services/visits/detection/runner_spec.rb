@@ -51,6 +51,33 @@ RSpec.describe Visits::Detection::Runner do
     expect(visit.confidence).to be_present
   end
 
+  it 'skips place-less home-gap suggestions when mode is existing_places_only' do
+    user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'existing_places_only'))
+    seed_scenario(:home_gap)
+
+    expect(run).to be_empty
+  end
+
+  it 'skips place-less home-gap suggestions when mode is named_places' do
+    user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'named_places'))
+    seed_scenario(:home_gap)
+
+    expect(run).to be_empty
+  end
+
+  it 'keeps a home-gap stay that matches an existing place when mode is existing_places_only' do
+    user.update!(settings: user.settings.merge('visit_suggestion_place_mode' => 'existing_places_only'))
+    scenario = seed_scenario(:home_gap)
+    center = scenario[:points].first
+    create(:place, user: user, name: 'Home', latitude: center[:lat], longitude: center[:lon],
+                   visit_radius: 200)
+
+    created = run
+
+    expect(created.size).to eq(1)
+    expect(created.first.place.name).to eq('Home')
+  end
+
   it 'creates zero visits for the drive-carving scenario' do
     seed_scenario(:drive_carving)
 

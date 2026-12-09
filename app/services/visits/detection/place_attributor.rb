@@ -36,8 +36,11 @@ module Visits
           minted = PlaceFinder.new(user).find_or_create_place(
             center_lat: stay[:center_lat], center_lon: stay[:center_lon], suggested_name: poi_name
           )
-          remember_visit_radius(minted)
-          return { area: nil, place: minted, name: poi_name, location_label: poi_name, evidence: :poi }
+          if minted
+            remember_visit_radius(minted)
+            return { area: nil, place: minted, name: poi_name, location_label: poi_name, evidence: :poi }
+          end
+          # existing_places_only: no mint. Fall through; Runner drops place-less stays.
         end
 
         address = address_name(lookup)

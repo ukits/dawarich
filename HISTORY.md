@@ -309,6 +309,16 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-15 — F33 Place HTML 라벨 declutter
+
+- Place 원(circle)은 겹쳐도 모두 유지한다
+- Place 이름 HTML 라벨(`.map-html-label--places`)만 픽셀 박스가 겹치면 중요도 낮은 쪽을 가린다 (`visits_count` 내림차순, 동점이면 id 오름차순)
+- 지도 이동·줌 시 라벨 배치를 다시 평가한다
+- Place 원 호버 시 해당 라벨을 중요도와 무관하게 강제 표시하고 최상단에 올린다. leave 시 declutter 규칙으로 복귀
+- 줌 게이트·클러스터는 추가하지 않음. Visits/Family `HtmlLabelManager`는 옵션 기본 off로 동작 유지
+
+---
+
 ## 2026-12-09 — F19 orphan attach 가드 · F12 고아 필터 · F16 기존 장소만 추천
 
 - **F19:** `attach_orphan_track_points` / `OrphanPointAttacher`가 visit 사이·`minutes_between_routes` 초과 갭으로 싱글톤을 붙이지 않음 → track `start_at`이 방문 너머로 늘어나지 않음

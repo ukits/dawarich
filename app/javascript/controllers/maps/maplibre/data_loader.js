@@ -271,6 +271,8 @@ export class DataLoader {
           longitude: center[0],
           note: place.note,
           visitRadius,
+          // F33 declutter rank (API serialize_place already sends this).
+          visits_count: Number(place.visits_count) || 0,
           nameLocked: Boolean(place.name_locked),
           geofence: place.geofence === true,
           archived: place.archived === true,

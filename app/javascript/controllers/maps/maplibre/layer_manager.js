@@ -161,11 +161,16 @@ export class LayerManager {
     })
     const placeLayers = ["places", "places-radius-outline"]
     placeLayers.forEach((layerId) => {
-      subscribe("mouseenter", layerId, () => {
+      // mousemove (not only mouseenter): keep the pin on the feature under
+      // the cursor when sliding between overlapping place circles.
+      subscribe("mousemove", layerId, (e) => {
         this.map.getCanvas().style.cursor = "pointer"
+        const placeId = e.features?.[0]?.properties?.id
+        this.layers.placesLayer?.setLabelHoverPin?.(placeId ?? null)
       })
       subscribe("mouseleave", layerId, () => {
         this.map.getCanvas().style.cursor = ""
+        this.layers.placesLayer?.setLabelHoverPin?.(null)
       })
     })
     // Anomalies cursor handlers

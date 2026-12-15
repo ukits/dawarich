@@ -17,11 +17,23 @@ export class PlacesLayer extends BaseLayer {
       anchor: "top",
       offset: placeLabelOffset(this.placeRadius),
       visible: this.visible,
+      // F33: Places-only HTML label declutter (Visits/Family stay unchanged).
+      declutter: true,
+      importanceFor: (feature) =>
+        Number(feature?.properties?.visits_count) || 0,
     })
     this.labels.setOpacity((feature) =>
       feature.properties?.archived ? 0.5 : 1,
     )
     this.boundariesVisible = options.boundariesVisible === true
+  }
+
+  /**
+   * F33: pin the hovered place's label above declutter rules.
+   * Pass null on mouseleave to restore importance-based hiding.
+   */
+  setLabelHoverPin(id) {
+    this.labels?.setHoverPin(id ?? null)
   }
 
   setPlaceRadius(radius) {

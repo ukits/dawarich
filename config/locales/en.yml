@@ -3162,6 +3162,9 @@ en:
           invalid_year: Invalid year
           recalculation_already_in_progress_for_this_user: Recalculation already in progress for this user.
           recalculation_queued_tracks_stats_and_digests_will_be_regenerated_in: Recalculation queued. Tracks, stats, and digests will be regenerated in the background.
+        tracks:
+          invalid_date: Invalid date. Use YYYY-MM-DD.
+          rebuild_day_queued: Track rebuild queued for that day. Visits stay.
         settings:
           mobile:
             settings_updated: Settings updated

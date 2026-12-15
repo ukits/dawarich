@@ -79,8 +79,11 @@ ID는 바꾸지 않는다. 포기하거나 업스트림에 맡겨도 행은 남�
 | F09 | Edit Place 삭제 버튼 | 편집 UI에서 삭제 | `업스트림에 맡김` @1.19.0 | map place editor | `d93f8dd` / — (검증) |
 | F10 | Places 일괄삭제·검색·Last Visited | 목록 관리 강화 | `업스트림에 맡김` @1.19.0 | places index bulk | `7492f10` / — (검증) |
 | F33 | Place HTML 라벨 declutter | Place 원은 모두 유지. `.map-html-label--places`만 박스 겹치면 `visits_count` 낮은 쪽을 가림(동점 시 id 오름차순). 팬/줌 재평가. 원 호버 시 해당 라벨 강제 표시·최상단. 줌 게이트·클러스터 없음 | `유지 중` | `HtmlLabelManager`, `PlacesLayer`, `layer_manager`, `data_loader` | — / — |
+| F34 | Track 일자 rebuild API | `POST /api/v1/tracks/rebuild_day?date=YYYY-MM-DD`. 사용자 타임존 하루분만 `Tracks::RebuildDay`→`ParallelGeneratorJob`(:bulk). Visit 유지. Bearer/api_key + write | `유지 중` | `Api::V1::TracksController#rebuild_day`, `Tracks::RebuildDay` | — / — |
 
 ### Points · Tools (선택 UI)
+
+
 
 | ID | 제목 | 의도 | 상태 | 주요 경로 (힌트) | 원본 / 이식 |
 |----|------|------|------|------------------|-------------|

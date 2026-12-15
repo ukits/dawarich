@@ -3,6 +3,9 @@
 class Api::V1::TracksController < ApiController
   include SafeTimestampParser
 
+  before_action :authenticate_active_api_user!, only: :rebuild_day
+  before_action :require_write_api!, only: :rebuild_day
+
   def index
     tracks_query = Tracks::IndexQuery.new(user: current_api_user, params: params)
     paginated_tracks = tracks_query.call
@@ -32,7 +35,36 @@ class Api::V1::TracksController < ApiController
     render json: masked_track(geojson)
   end
 
+  # F34: rebuild tracks for one calendar day in the user's timezone.
+  # Reuses Tracks::RebuildDay (same pipeline as timeline "Regenerate Tracks").
+  def rebuild_day
+    date = rebuild_day_date
+    unless date
+      return render json: {
+        error: I18n.t('controllers.api.v1.tracks.invalid_date')
+      }, status: :bad_request
+    end
+
+    job = Tracks::RebuildDay.enqueue(current_api_user, date)
+
+    render json: {
+      status: 'accepted',
+      date: date.iso8601,
+      job_id: job&.job_id,
+      message: I18n.t('controllers.api.v1.tracks.rebuild_day_queued')
+    }, status: :accepted
+  end
+
   private
+
+  def rebuild_day_date
+    raw = params[:date].presence || params.dig(:track, :date)
+    return if raw.blank?
+
+    Date.iso8601(raw.to_s)
+  rescue ArgumentError, TypeError
+    nil
+  end
 
   def masked_track(geojson)
     map_read_masker.mask_track_features(geojson)

@@ -456,8 +456,12 @@ Rails.application.routes.draw do
       end
 
       resources :tracks, only: %i[index show] do
+        collection do
+          post :rebuild_day
+        end
         resources :points, only: [:index], controller: 'tracks/points'
       end
+
 
       resources :timeline, only: [:index]
 

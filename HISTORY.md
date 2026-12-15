@@ -319,6 +319,14 @@ upstream 1.14.0 위에 fork 카탈로그(F01–F19)를 cherry-pick 없이 **기�
 
 ---
 
+## 2026-12-15 — F34 Track 일자 rebuild API
+
+- `POST /api/v1/tracks/rebuild_day?date=YYYY-MM-DD` (Bearer / `api_key`)
+- 사용자 타임존의 해당 일자 Track만 `Tracks::RebuildDay`로 재생성 (Visit 유지)
+- 잘못된 date → 400; 성공 → 202 + `job_id`
+
+---
+
 ## 2026-12-09 — F19 orphan attach 가드 · F12 고아 필터 · F16 기존 장소만 추천
 
 - **F19:** `attach_orphan_track_points` / `OrphanPointAttacher`가 visit 사이·`minutes_between_routes` 초과 갭으로 싱글톤을 붙이지 않음 → track `start_at`이 방문 너머로 늘어나지 않음
